@@ -1,3 +1,6 @@
+import { subGoalWidget } from "./widgets_config/subGoal";
+import { subCounterWidget } from "./widgets_config/subCounter";
+import { goalBarWidget } from "./widgets_config/goalBar";
 export interface WidgetFieldOption {
   label: Record<string, string>;
   value: string;
@@ -122,12 +125,6 @@ export const WIDGETS_LIST: WidgetDef[] = [
     },
     category: "IRL",
     fields: [
-      {
-        name: "channel",
-        label: { tr: "Kanal / Kullanıcı Adı", en: "Channel Username", de: "Kanalname", es: "Nombre del Canal", fr: "Nom de Chaîne", pt: "Nome do Canal", ru: "Имя канала" },
-        type: "text",
-        defaultValue: "itsfatih"
-      },
       {
         name: "theme",
         label: { tr: "Harita Teması", en: "Map Theme", de: "Kartenthema", es: "Tema del Mapa", fr: "Thème de Carte", pt: "Tema do Mapa", ru: "Тема карты" },
@@ -260,52 +257,7 @@ export const WIDGETS_LIST: WidgetDef[] = [
       }
     ]
   },
-  {
-    id: "now-playing",
-    name: {
-      tr: "Şu An Çalıyor",
-      en: "Now Playing",
-      de: "Aktueller Titel",
-      es: "Reproduciendo Ahora",
-      fr: "En Cours de Lecture",
-      pt: "Tocando Agora",
-      ru: "Сейчас играет"
-    },
-    description: {
-      tr: "Spotify hesabınızda çalan şarkıyı albüm kapağı, sanatçı ve canlı süre barıyla ekrana yansıtır.",
-      en: "Displays currently playing Spotify track with album art and progress bar.",
-      de: "Zeigt den aktuell abgespielten Spotify-Titel an.",
-      es: "Muestra la canción que se está reproduciendo en Spotify.",
-      fr: "Affiche le titre Spotify en cours de lecture.",
-      pt: "Exibe a música do Spotify que está tocando.",
-      ru: "Отображает текущий трек Spotify с обложкой."
-    },
-    category: "MEDIA",
-    fields: [
-      {
-        name: "channel",
-        label: { tr: "Yayıncı Kullanıcı Adı", en: "Broadcaster Username", de: "Benutzername", es: "Usuario", fr: "Nom d'utilisateur", pt: "Nome de Usuário", ru: "Имя стримера" },
-        type: "text",
-        defaultValue: "itsfatih"
-      },
-      {
-        name: "refresh_token",
-        label: { tr: "Spotify Oturum Anahtarı", en: "Spotify Token", de: "Spotify Token", es: "Token Spotify", fr: "Token Spotify", pt: "Token Spotify", ru: "Spotify Токен" },
-        type: "text",
-        defaultValue: ""
-      },
-      {
-        name: "theme",
-        label: { tr: "Tasarım Teması", en: "Theme Style", de: "Design", es: "Estilo", fr: "Thème", pt: "Tema", ru: "Тема" },
-        type: "select",
-        defaultValue: "compact",
-        options: [
-          { label: { tr: "Kompakt Kart", en: "Compact Card", de: "Kompakt", es: "Tarjeta Compacta", fr: "Compact", pt: "Compacto", ru: "Компактная" }, value: "compact" },
-          { label: { tr: "Minimal Bar", en: "Minimal Bar", de: "Minimal", es: "Barra Mínima", fr: "Minimal", pt: "Minimalista", ru: "Минимал" }, value: "minimal" }
-        ]
-      }
-    ]
-  },
+  subGoalWidget, subCounterWidget, goalBarWidget,
   {
     id: "qr-tip",
     name: {
@@ -353,3 +305,11 @@ export const WIDGETS_LIST: WidgetDef[] = [
     ]
   }
 ];
+
+
+for (const widget of WIDGETS_LIST) {
+  if (['sub-counter','sub-goal','follower-goal'].includes(widget.id)) {
+    widget.fields.push({ name:'current', type:'text', defaultValue:'',
+      label:{tr:'Elle sayı gir (otomatik için boş bırak)',en:'Manual count (empty for automatic)'} });
+  }
+}

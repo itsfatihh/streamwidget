@@ -9,120 +9,47 @@ const isEnabled = (val: any, defaultVal = true): boolean => {
 };
 
 export default function MiniMapWidget({ searchParams }: { searchParams: Record<string, any> }) {
-  const channel = (searchParams?.channel || 'itsfatih').toLowerCase().trim();
-  const zoom = parseInt(searchParams?.zoom || '16', 10);
-  const mapTheme = searchParams?.mapTheme || 'dark';
-  const showSpeed = isEnabled(searchParams?.showSpeed, true);
-  const shape = searchParams?.shape || 'circle';
-
-  const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
-  const [speed, setSpeed] = useState<number>(0);
-  const [locationName, setLocationName] = useState<string>('GPS İzni Bekleniyor...');
-  const [gpsStatus, setGpsStatus] = useState<'OK' | 'WAITING' | 'DENIED'>('WAITING');
-
-  // 1. Cihazın Gerçek Donanımsal GPS'ini Dinle (navigator.geolocation)
+  const session = searchParams.session;
+  const zoom = Math.max(3, Math.min(19, Number(searchParams.zoom) || 15));
+  const mapTheme = searchParams.theme || searchParams.mapTheme || 'dark';
+  const showSpeed = isEnabled(searchParams.show_speed ?? searchParams.showSpeed);
+  const shape = searchParams.shape || 'circle';
+  const [fix, setFix] = useState<{ lat: number; lng: number; speed: number } | null>(null);
   useEffect(() => {
-    let watchId: number | null = null;
-    let isCancelled = false;
-
-    // Koordinat değiştikçe cadde/mahalle adını bul (Reverse Geocode)
-    const reverseGeocode = async (lat: number, lon: number) => {
+    if (!session) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    async function read() {
+      let next = null;
       try {
-        const res = await fetch(
-          `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&accept-language=tr,en`,
-          { headers: { 'User-Agent': 'StreamWidget/1.0' } }
-        );
-        if (res.ok) {
-          const data = await res.json();
-          if (!isCancelled && data) {
-            const place =
-              data.address?.suburb ||
-              data.address?.neighbourhood ||
-              data.address?.town ||
-              data.address?.city_district ||
-              data.address?.city ||
-              data.address?.county ||
-              'Canlı Konum';
-            setLocationName(place);
-          }
-        }
-      } catch (e) {}
-    };
-
-    // A. Önce doğrudan cihazın donanım GPS'ini iste
-    if (typeof window !== 'undefined' && 'geolocation' in navigator) {
-      watchId = navigator.geolocation.watchPosition(
-        (position) => {
-          if (isCancelled) return;
-          const lat = position.coords.latitude;
-          const lon = position.coords.longitude;
-          
-          setCoords({ lat, lon });
-          setGpsStatus('OK');
-
-          // Hız (m/s -> km/h)
-          if (position.coords.speed !== null && position.coords.speed !== undefined) {
-            setSpeed(Math.round(position.coords.speed * 3.6));
-          }
-
-          reverseGeocode(lat, lon);
-        },
-        (error) => {
-          console.warn('Cihaz GPS izni alınamadı veya engellendi:', error.message);
-          if (!coords && !isCancelled) {
-            setGpsStatus('DENIED');
-            setLocationName('GPS İzni Verilmedi');
-          }
-        },
-        {
-          enableHighAccuracy: true, // Tam donanımsal GPS çipini ve en yüksek hassasiyeti kullan
-          timeout: 15000,
-          maximumAge: 0, // Önbellekteki eski konumu kullanma, anlık al
-        }
-      );
+        const res = await fetch('/api/gps', {
+          headers: { 'x-gps-session': session },
+          cache: 'no-store',
+          signal: AbortSignal.timeout(6000),
+        });
+        if (res.ok) next = await res.json();
+      } catch {}
+      if (stopped) return;
+      setFix(next?.status === 'live' ? next : null);
+      timer = setTimeout(read, 3000);
     }
-
-    // B. Streamlabs / Telefon GPS vericisi API entegrasyonu (/api/gps)
-    const checkApiGps = async () => {
-      try {
-        const gpsRes = await fetch(`/api/gps?channel=${encodeURIComponent(channel)}`, { cache: 'no-store' });
-        if (gpsRes.ok) {
-          const data = await gpsRes.json();
-          if (data?.lat && data?.lon && !isCancelled) {
-            const lat = parseFloat(data.lat);
-            const lon = parseFloat(data.lon);
-            setCoords({ lat, lon });
-            setGpsStatus('OK');
-            if (data.speed !== undefined) setSpeed(Math.round(data.speed));
-            if (data.city) setLocationName(data.city);
-            else reverseGeocode(lat, lon);
-          }
-        }
-      } catch (e) {}
-    };
-
-    const interval = setInterval(checkApiGps, 3000);
-
+    read();
     return () => {
-      isCancelled = true;
-      if (watchId !== null && typeof window !== 'undefined' && navigator.geolocation) {
-        navigator.geolocation.clearWatch(watchId);
-      }
-      clearInterval(interval);
+      stopped = true;
+      clearTimeout(timer);
     };
-  }, [channel]);
-
-  // Varsayılan koordinat (izin verilene kadar)
-  const lat = coords?.lat ?? 41.0082;
-  const lon = coords?.lon ?? 28.9784;
-
-  // Harita Bounding Box
-  const delta = zoom >= 17 ? 0.0035 : zoom >= 15 ? 0.0075 : 0.018;
+  }, [session]);
+  if (!fix)
+    return searchParams.preview ? (
+      <span className="text-sm text-white">Telefon GPS bağlantısı bekleniyor…</span>
+    ) : null;
+  const { lat, lng: lon, speed } = fix;
+  const delta = 0.0075 * Math.pow(2, 15 - zoom);
   const bbox = `${lon - delta},${lat - delta},${lon + delta},${lat + delta}`;
   const mapEmbedUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lon}`;
 
   return (
-    <div className="w-screen h-screen flex items-center justify-center p-4 bg-transparent select-none font-sans">
+    <div className="w-full h-full flex items-center justify-center p-4 bg-transparent select-none font-sans">
       <div
         className={`relative overflow-hidden shadow-[0_12px_40px_rgba(0,0,0,0.85)] border-2 transition-all duration-300 ${
           shape === 'circle' ? 'w-60 h-60 rounded-full' : 'w-72 h-56 rounded-3xl'
@@ -130,8 +57,8 @@ export default function MiniMapWidget({ searchParams }: { searchParams: Record<s
           mapTheme === 'dark'
             ? 'border-emerald-500/40 bg-[#090d14]'
             : mapTheme === 'midnight'
-            ? 'border-cyan-500/40 bg-[#070b19]'
-            : 'border-white/30 bg-slate-100'
+              ? 'border-cyan-500/40 bg-[#070b19]'
+              : 'border-white/30 bg-slate-100'
         }`}
       >
         {/* Harita Katmanı */}
@@ -140,11 +67,12 @@ export default function MiniMapWidget({ searchParams }: { searchParams: Record<s
             mapTheme === 'dark'
               ? 'invert-[0.93] hue-rotate-[185deg] brightness-[0.78] contrast-[1.25] saturate-[0.3]'
               : mapTheme === 'midnight'
-              ? 'invert-[0.96] hue-rotate-[205deg] brightness-[0.72] contrast-[1.35] saturate-[0.5]'
-              : 'brightness-[0.98]'
+                ? 'invert-[0.96] hue-rotate-[205deg] brightness-[0.72] contrast-[1.35] saturate-[0.5]'
+                : 'brightness-[0.98]'
           }`}
         >
           <iframe
+            referrerPolicy="no-referrer"
             src={mapEmbedUrl}
             className="w-[150%] h-[150%] -top-[25%] -left-[25%] absolute border-0 pointer-events-none"
             scrolling="no"
@@ -173,18 +101,8 @@ export default function MiniMapWidget({ searchParams }: { searchParams: Record<s
         {/* Üst Konum Rozeti */}
         <div className="absolute top-2.5 inset-x-0 flex justify-center items-center pointer-events-none z-20 px-4">
           <div className="bg-[#0b0e14]/90 backdrop-blur-md px-3 py-1 rounded-full border border-white/10 flex items-center gap-1.5 shadow-lg">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                gpsStatus === 'OK'
-                  ? 'bg-emerald-400 animate-pulse'
-                  : gpsStatus === 'WAITING'
-                  ? 'bg-amber-400 animate-ping'
-                  : 'bg-red-500'
-              }`}
-            />
-            <span className="text-[10px] font-black uppercase tracking-wider text-white truncate max-w-[130px]">
-              {locationName}
-            </span>
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="text-xs text-white">GPS</span>
           </div>
         </div>
 

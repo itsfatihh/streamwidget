@@ -1,95 +1,21 @@
 'use client';
+import { useKickCount } from '@/lib/useKickCount';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 
 export default function FollowerGoalWidget({ searchParams }: { searchParams: Record<string, any> }) {
   const channel = (searchParams?.channel || 'itsfatih').trim().toLowerCase();
-  const target = parseInt(searchParams?.target || '1000', 10);
+  const target = Math.max(1, parseInt(searchParams?.target || '1000', 10) || 1);
   const title = searchParams?.title || 'TAKİPÇİ HEDEFİ';
-  const barColor = searchParams?.bar_color || '#00e701';
+  const barColor = searchParams?.bar_color || searchParams.color || '#00e701';
 
-  const [current, setCurrent] = useState<number>(0);
-
-  useEffect(() => {
-    let isCancelled = false;
-
-    // 1. Kick API'den başlangıç takipçi sayısını çek
-    async function fetchFollowers() {
-      try {
-        const res = await fetch(`/api/kick?channel=${encodeURIComponent(channel)}`, { cache: 'no-store' });
-        const data = await res.json();
-        
-        // Kick API'sindeki farklı alan adlarını güvenli yakala
-        const count =
-          data?.followersCount ??
-          data?.followers_count ??
-          data?.user?.followers_count ??
-          0;
-
-        if (!isCancelled) {
-          setCurrent(Number(count));
-        }
-      } catch (err) {}
-    }
-
-    fetchFollowers();
-
-    // 2. Pusher üzerinden canlı takipçi artışlarını dinle
-    let ws: WebSocket | null = null;
-    let pingInterval: NodeJS.Timeout | null = null;
-
-    async function initLiveFollowers() {
-      try {
-        const res = await fetch(`/api/kick?channel=${encodeURIComponent(channel)}`, { cache: 'no-store' });
-        const data = await res.json();
-        const chatroomId = data?.chatroom?.id;
-        const channelId = data?.id || data?.user_id;
-
-        if (!channelId || isCancelled) return;
-
-        ws = new WebSocket('wss://ws-us2.pusher.com/app/eb1d5f28308142977d07?protocol=7&client=js&version=7.6.0&flash=false');
-
-        ws.onopen = () => {
-          // Kanal olaylarına abone ol
-          ws?.send(JSON.stringify({ event: 'pusher:subscribe', data: { auth: '', channel: `channel.${channelId}` } }));
-          if (chatroomId) {
-            ws?.send(JSON.stringify({ event: 'pusher:subscribe', data: { auth: '', channel: `chatrooms.${chatroomId}.v2` } }));
-          }
-
-          pingInterval = setInterval(() => {
-            if (ws && ws.readyState === WebSocket.OPEN) {
-              ws.send(JSON.stringify({ event: 'pusher:ping', data: {} }));
-            }
-          }, 25000);
-        };
-
-        ws.onmessage = (event) => {
-          try {
-            const parsed = JSON.parse(event.data);
-            if (
-              parsed.event?.includes('FollowersUpdated') ||
-              parsed.event?.includes('Follow') ||
-              parsed.event?.includes('Subscription')
-            ) {
-              fetchFollowers();
-            }
-          } catch (e) {}
-        };
-      } catch (e) {}
-    }
-
-    initLiveFollowers();
-
-    // Güvenlik için her 30 saniyede bir sessiz yenile
-    const interval = setInterval(fetchFollowers, 30000);
-
-    return () => {
-      isCancelled = true;
-      if (pingInterval) clearInterval(pingInterval);
-      if (ws) ws.close();
-      clearInterval(interval);
-    };
-  }, [channel]);
+  const current = useKickCount(channel, 'followers_count', searchParams.current);
+  if (current == null)
+    return searchParams.preview ? (
+      <span className="text-sm text-white">
+        {current === null ? 'Kick verisi yok. Elle bir sayı girebilirsin.' : 'Bağlanıyor…'}
+      </span>
+    ) : null;
 
   const percentage = Math.min(100, Math.max(0, Math.round((current / (target || 1)) * 100)));
 

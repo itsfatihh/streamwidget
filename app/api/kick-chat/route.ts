@@ -1,33 +1,28 @@
-import { NextRequest, NextResponse } from "next/server";
-
-export async function GET(req: NextRequest) {
-  const { searchParams } = new URL(req.url);
-  const channel = (searchParams.get("channel") || "itsfatih").toLowerCase().trim();
-
+export async function GET(req: Request) {
+  const channel = new URL(req.url).searchParams.get('channel')?.trim().toLowerCase();
+  if (!channel || !/^[a-z0-9_-]{1,50}$/.test(channel))
+    return Response.json({ success: false }, { status: 400 });
   try {
-    const res = await fetch("https://kick.com/api/v2/channels/" + encodeURIComponent(channel) + "/messages", {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
-        "Accept": "application/json",
-      },
-      cache: "no-store",
+    const res = await fetch('https://kick.com/api/v2/channels/' + channel + '/messages', {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(6000),
+      next: { revalidate: 4 },
     });
-
-    if (res.ok) {
-      const data = await res.json();
-      const messages = (data.data?.messages || data.messages || []).map((m: any) => ({
-        id: String(m.id || Math.random()),
-        user: m.sender?.username || "Kullanici",
-        content: m.content || "",
-        color: m.sender?.identity?.color || "#53FC18",
-        createdAt: m.created_at ? new Date(m.created_at).getTime() : Date.now(),
-      }));
-
-      return NextResponse.json({ success: true, messages });
-    }
-
-    return NextResponse.json({ success: false, messages: [] });
-  } catch (err: any) {
-    return NextResponse.json({ success: false, messages: [], error: err.message }, { status: 500 });
+    if (!res.ok) throw Error();
+    const data = await res.json();
+    const rows = data.data?.messages ?? data.messages;
+    if (!Array.isArray(rows)) throw Error();
+    const messages = rows.slice(0, 50).map((m) => ({
+      id: m.id,
+      content: m.content,
+      createdAt: Date.parse(m.created_at),
+      sender: {
+        username: m.sender?.username,
+        identity: { color: m.sender?.identity?.color, badges: m.sender?.identity?.badges },
+      },
+    }));
+    return Response.json({ success: true, messages });
+  } catch {
+    return Response.json({ success: false, messages: [] }, { status: 502 });
   }
 }

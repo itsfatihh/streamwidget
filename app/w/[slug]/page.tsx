@@ -7,7 +7,6 @@ import SubGoalWidget from '@/components/widgets/SubGoal';
 import GoalBarWidget from '@/components/widgets/GoalBar';
 import ChatOverlayWidget from '@/components/widgets/ChatOverlay';
 import SubCounterWidget from '@/components/widgets/SubCounter';
-import NowPlayingWidget from '@/components/widgets/NowPlaying';
 import QrTipWidget from '@/components/widgets/QrTip';
 
 export default async function WidgetRenderPage({
@@ -36,8 +35,8 @@ export default async function WidgetRenderPage({
   if (slug === 'goal-bar') return <GoalBarWidget searchParams={parsedParams} />;
   if (slug === 'chat-overlay') return <ChatOverlayWidget searchParams={parsedParams} />;
   if (slug === 'sub-counter') return <SubCounterWidget searchParams={parsedParams} />;
-  if (slug === 'now-playing') return <NowPlayingWidget searchParams={parsedParams} />;
   if (slug === 'qr-tip') return <QrTipWidget searchParams={parsedParams} />;
 
   notFound();
 }
+

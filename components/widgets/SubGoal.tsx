@@ -1,35 +1,21 @@
 'use client';
+import { useKickCount } from '@/lib/useKickCount';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 
 export default function SubGoalWidget({ searchParams }: { searchParams: Record<string, any> }) {
   const channel = (searchParams?.channel || 'itsfatih').trim().toLowerCase();
-  const target = parseInt(searchParams?.target || '50', 10);
+  const target = Math.max(1, parseInt(searchParams?.target || '50', 10) || 1);
   const title = searchParams?.title || 'ABONE HEDEFİ';
-  const barColor = searchParams?.bar_color || '#00e701';
+  const barColor = searchParams?.bar_color || searchParams.color || '#00e701';
 
-  const [current, setCurrent] = useState<number>(0);
-
-  useEffect(() => {
-    let isCancelled = false;
-
-    async function fetchSubs() {
-      try {
-        const res = await fetch(`/api/kick?channel=${encodeURIComponent(channel)}`, { cache: 'no-store' });
-        const data = await res.json();
-        const count = data?.subscriber_count ?? data?.subscribers_count ?? 0;
-        if (!isCancelled) setCurrent(Number(count));
-      } catch (err) {}
-    }
-
-    fetchSubs();
-    const interval = setInterval(fetchSubs, 30000);
-
-    return () => {
-      isCancelled = true;
-      clearInterval(interval);
-    };
-  }, [channel]);
+  const current = useKickCount(channel, 'subscribers_count', searchParams.current);
+  if (current == null)
+    return searchParams.preview ? (
+      <span className="text-sm text-white">
+        {current === null ? 'Kick verisi yok. Elle bir sayı girebilirsin.' : 'Bağlanıyor…'}
+      </span>
+    ) : null;
 
   const percentage = Math.min(100, Math.max(0, Math.round((current / (target || 1)) * 100)));
 
