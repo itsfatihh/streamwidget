@@ -1,4 +1,5 @@
 'use client';
+import { kickSlug } from '@/lib/kickChannel';
 
 import { QRCodeSVG } from 'qrcode.react';
 import React, { useState, useEffect } from 'react';
@@ -90,6 +91,8 @@ export default function BuilderPage() {
     setFormValues((prev) => ({ ...prev, [name]: value }));
   };
 
+  const chatSlug = slug === 'chat-overlay' ? kickSlug(formValues.channel || '') : '';
+  const nativeChat = chatSlug ? 'https://kick.com/popout/' + chatSlug + '/chat' : '';
   const queryParams = new URLSearchParams(formValues).toString();
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://www.streamwidget.live';
   const obsUrl = `${baseUrl}/w/${slug}?${queryParams}`;
@@ -258,6 +261,24 @@ export default function BuilderPage() {
             ))}
           </div>
 
+          {nativeChat && (
+            <div className="space-y-2 text-sm p-3 border rounded-xl border-emerald-500/30">
+              <a
+                className="text-emerald-500 font-bold underline"
+                target="_blank"
+                rel="noopener noreferrer"
+                href={nativeChat}
+              >
+                {lang === 'tr' ? 'Kick sohbetini aç' : 'Open Kick chat'} ↗
+              </a>
+              <p>
+                {lang === 'tr'
+                  ? 'Mesajlar gelmezse OBS özel tarayıcı panelinde bu adresi kullan. Kick’in kendi tasarımıyla açılır.'
+                  : 'If messages are unavailable, use this URL in an OBS custom browser dock. It uses Kick’s own layout.'}
+              </p>
+              <code className="select-all break-all text-xs">{nativeChat}</code>
+            </div>
+          )}
           {/* OBS Link Alanı */}
           <div
             className={`flex flex-col gap-2 pt-2 border-t ${isDark ? 'border-white/5' : 'border-slate-100'}`}

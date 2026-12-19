@@ -22,7 +22,6 @@ export async function GET(req: Request) {
       chatroom_id: count(data.chatroom?.id, data.chatroom_id),
       followers_count: count(data.followersCount, data.followers_count, data.user?.followers_count),
       subscribers_count: count(data.subscribers_count, data.subscriber_count),
-      pusher_key: process.env.KICK_PUSHER_KEY || 'eb1d5f28308142977d07',
     });
   } catch {
     return Response.json({}, { status: 502 });

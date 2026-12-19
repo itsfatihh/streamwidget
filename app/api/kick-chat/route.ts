@@ -1,16 +1,15 @@
+import { kickData } from '@/lib/kickData';
 export async function GET(req: Request) {
   const channel = new URL(req.url).searchParams.get('channel')?.trim().toLowerCase();
   if (!channel || !/^[a-z0-9_-]{1,50}$/.test(channel))
     return Response.json({ success: false }, { status: 400 });
   try {
-    const res = await fetch('https://kick.com/api/v2/channels/' + channel + '/messages', {
-      headers: { Accept: 'application/json' },
-      signal: AbortSignal.timeout(6000),
-      next: { revalidate: 4 },
-    });
-    if (!res.ok) throw Error();
-    const data = await res.json();
-    const rows = data.data?.messages ?? data.messages;
+    const info = await kickData(channel, 60);
+    const id = Number(info.id);
+    if (!Number.isSafeInteger(id) || id <= 0 || (info.slug && info.slug.toLowerCase() !== channel))
+      throw Error('channel');
+    const data = await kickData(id + '/messages', 3);
+    const rows = data.messages;
     if (!Array.isArray(rows)) throw Error();
     const messages = rows.slice(0, 50).map((m) => ({
       id: m.id,
@@ -22,7 +21,10 @@ export async function GET(req: Request) {
       },
     }));
     return Response.json({ success: true, messages });
-  } catch {
-    return Response.json({ success: false, messages: [] }, { status: 502 });
+  } catch (error) {
+    return Response.json(
+      { success: false, messages: [] },
+      { status: error instanceof Error && error.message === '404' ? 404 : 502 },
+    );
   }
 }
