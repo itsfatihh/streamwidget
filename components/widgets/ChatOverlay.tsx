@@ -1,17 +1,18 @@
 'use client';
 
+import { kickSlug } from '@/lib/kickChannel';
 import React, { useState, useEffect, useRef } from 'react';
 import { useKickChat, type Message } from '@/lib/useKickChat';
 
 export default function ChatOverlayWidget({ searchParams }: { searchParams: Record<string, any> }) {
-  const channel = (searchParams?.channel || 'itsfatih').trim().toLowerCase();
+  const channel = kickSlug(searchParams.channel ?? 'itsfatih');
   const theme = searchParams?.theme || 'dark';
   const fontSize = searchParams?.font_size || '14';
   const showBadges = searchParams?.show_badges !== 'false';
 
   const [messages, setMessages] = useState<Message[]>([]);
   useEffect(() => setMessages([]), [channel]);
-  const statusText = useKickChat(channel, (msg) => setMessages((prev) => [...prev.slice(-49), msg]));
+  const statusText = useKickChat(channel, (msg) => setMessages((prev) => [...prev.slice(-49), msg]), 5);
   const chatBottomRef = useRef<HTMLDivElement>(null);
 
   const renderMessageContent = (content: string) => {
@@ -54,12 +55,12 @@ export default function ChatOverlayWidget({ searchParams }: { searchParams: Reco
       className="w-full h-full flex flex-col justify-end p-4 overflow-hidden bg-transparent select-none font-sans"
       style={{ fontSize: `${fontSize}px` }}
     >
-      <div className="flex flex-col gap-2 overflow-y-auto no-scrollbar">
-        {searchParams.preview && <span className="text-xs text-emerald-400">{statusText}</span>}
+      {searchParams.preview && <span className="shrink-0 mb-2 text-xs text-emerald-400">{statusText}</span>}
+      <div className="flex min-h-0 flex-col gap-2 overflow-y-auto no-scrollbar">
         {messages.map((msg, index) => (
           <div
             key={msg.id || index}
-            className={`flex flex-wrap items-center gap-1.5 px-3 py-1.5 rounded-xl border backdrop-blur-md shadow-md animate-[fadeIn_0.2s_ease-out] ${isLight ? 'bg-white/90 border-black/5 text-slate-900 shadow-slate-200/50' : 'bg-[#0b0e14]/90 border-white/10 text-white shadow-black/40'}`}
+            className={`flex shrink-0 flex-wrap items-center gap-1.5 px-3 py-1.5 rounded-xl border backdrop-blur-md shadow-md animate-[fadeIn_0.2s_ease-out] ${isLight ? 'bg-white/90 border-black/5 text-slate-900 shadow-slate-200/50' : 'bg-[#0b0e14]/90 border-white/10 text-white shadow-black/40'}`}
           >
             {showBadges && Array.isArray(msg.sender?.identity?.badges) && (
               <div className="flex items-center gap-1 flex-shrink-0">

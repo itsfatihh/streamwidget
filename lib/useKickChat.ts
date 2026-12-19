@@ -7,7 +7,7 @@ export type Message = {
   sender: { username: string; identity?: { color?: string; badges?: { type: string; text?: string }[] } };
 };
 
-export function useKickChat(input: string, receive: (message: Message) => void) {
+export function useKickChat(input: string, receive: (message: Message) => void, historySize = 0) {
   const channel = kickSlug(input);
   const handler = useRef(receive);
   useEffect(() => {
@@ -23,7 +23,9 @@ export function useKickChat(input: string, receive: (message: Message) => void) 
     let failures = 0;
     const seen = new Set<string>();
     const started = Date.now();
-    function deliver(message: Message) {
+    let initial = true;
+    let delivered = 0;
+    function deliver(message: Message, display: boolean) {
       if (
         !active ||
         !message?.id ||
@@ -35,7 +37,10 @@ export function useKickChat(input: string, receive: (message: Message) => void) 
       if (seen.has(id)) return;
       seen.add(id);
       if (seen.size > 300) seen.delete(seen.values().next().value!);
-      handler.current(message);
+      if (display) {
+        delivered++;
+        handler.current(message);
+      }
     }
     async function poll() {
       if (!active) return;
@@ -55,10 +60,16 @@ export function useKickChat(input: string, receive: (message: Message) => void) 
         if (!res.ok || !data.success || !Array.isArray(data.messages)) throw Error();
         if (!active) return;
         failures = 0;
-        setStatus('Sohbet bağlı • yeni mesajlar bekleniyor');
-        for (const msg of data.messages.reverse()) {
-          if (msg.createdAt >= started) deliver(msg);
-        }
+        // Kick returns newest first. Seed deduplication with the entire first page.
+        const rows = data.messages.reverse();
+        rows.forEach((msg: Message & { createdAt: number }, index: number) => {
+          // HUD commands must never replay from chat history.
+          const show =
+            historySize > 0 ? !initial || index >= rows.length - historySize : msg.createdAt >= started;
+          deliver(msg, show);
+        });
+        initial = false;
+        setStatus(delivered ? `Sohbet bağlı • ${delivered} mesaj alındı` : 'Sohbet bağlı • henüz mesaj yok');
       } catch {
         if (!active) return;
         delay = Math.min(30000, 5000 * 2 ** failures++);
@@ -71,6 +82,6 @@ export function useKickChat(input: string, receive: (message: Message) => void) 
       abort.abort();
       clearTimeout(timer);
     };
-  }, [channel]);
+  }, [channel, historySize]);
   return channel ? status : 'Geçerli bir Kick kanal adı gir.';
 }
