@@ -1,5 +1,6 @@
 'use client';
 
+import { useKickChat } from '@/lib/useKickChat';
 import React, { useState, useEffect } from 'react';
 
 export default function IrlHudWidget({ searchParams }: { searchParams: Record<string, any> }) {
@@ -27,6 +28,17 @@ export default function IrlHudWidget({ searchParams }: { searchParams: Record<st
     icon: '🌤️',
   });
 
+  const channel = (searchParams.channel || 'itsfatih').trim().toLowerCase();
+  const [city, setCity] = useState('');
+  useEffect(() => setCity(''), [channel]);
+  useKickChat(showLocation || showWeather ? channel : '', (msg) => {
+    if (msg.sender.username.toLowerCase() !== channel) return;
+    const command = msg.content.trim();
+    if (command === '!auto') setCity('');
+    const match = command.match(/^!location\s+(.{1,80})$/i);
+    if (match) setCity(match[1].trim());
+  });
+
   useEffect(() => {
     const updateTime = () => {
       const now = new Date();
@@ -36,7 +48,7 @@ export default function IrlHudWidget({ searchParams }: { searchParams: Record<st
           minute: '2-digit',
           second: '2-digit',
           hour12: false,
-        })
+        }),
       );
     };
     updateTime();
@@ -45,12 +57,14 @@ export default function IrlHudWidget({ searchParams }: { searchParams: Record<st
   }, []);
 
   useEffect(() => {
+    if (!showWeather && !showLocation) return;
     let isCancelled = false;
 
     async function fetchWeather() {
       try {
-        const res = await fetch('/api/weather', { cache: 'no-store' });
-        if (res.ok) {
+        const res = await fetch('/api/weather?city=' + encodeURIComponent(city), { cache: 'no-store' });
+        if (!res.ok) throw Error();
+        {
           const data = await res.json();
           if (!isCancelled) {
             setLocation(`${data.city}${data.country ? `, ${data.country}` : ''}`);
@@ -60,7 +74,12 @@ export default function IrlHudWidget({ searchParams }: { searchParams: Record<st
             });
           }
         }
-      } catch (err) {}
+      } catch {
+        if (!isCancelled) {
+          setLocation(city || '—');
+          setWeather({ temp: '—', icon: '' });
+        }
+      }
     }
 
     fetchWeather();
@@ -70,7 +89,7 @@ export default function IrlHudWidget({ searchParams }: { searchParams: Record<st
       isCancelled = true;
       clearInterval(interval);
     };
-  }, []);
+  }, [city, showWeather, showLocation]);
 
   // Hiçbir öğe seçili değilse boş göster
   if (!showBadge && !showClock && !showLocation && !showWeather) {
@@ -96,7 +115,9 @@ export default function IrlHudWidget({ searchParams }: { searchParams: Record<st
 
         {/* Canlı Saat */}
         {showClock && (
-          <div className={`flex items-center gap-1.5 px-2 py-0.5 ${(showLocation || showWeather) ? 'border-r border-white/10 pr-3' : ''}`}>
+          <div
+            className={`flex items-center gap-1.5 px-2 py-0.5 ${showLocation || showWeather ? 'border-r border-white/10 pr-3' : ''}`}
+          >
             <span className="text-xs">🕒</span>
             <span className="text-xs font-mono font-bold tracking-tight text-white/90">
               {time || '00:00:00'}
@@ -114,7 +135,9 @@ export default function IrlHudWidget({ searchParams }: { searchParams: Record<st
 
         {/* Hava Durumu */}
         {showWeather && (
-          <div className={`flex items-center gap-1.5 pl-2 ${(showLocation || showClock) ? 'border-l border-white/10' : ''}`}>
+          <div
+            className={`flex items-center gap-1.5 pl-2 ${showLocation || showClock ? 'border-l border-white/10' : ''}`}
+          >
             <span className="text-sm">{weather.icon}</span>
             <span className="text-xs font-bold text-emerald-400 font-mono">{weather.temp}</span>
           </div>

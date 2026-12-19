@@ -1,43 +1,30 @@
-import { NextResponse } from 'next/server';
-
-export const dynamic = 'force-dynamic';
+function count(...values: unknown[]) {
+  for (const value of values) {
+    if (typeof value !== 'number' && !(typeof value === 'string' && /^\d+$/.test(value))) continue;
+    if (Number.isSafeInteger(Number(value)) && Number(value) >= 0) return Number(value);
+  }
+  return null;
+}
 
 export async function GET(req: Request) {
-  const { searchParams } = new URL(req.url);
-  const channel = (searchParams.get('channel') || 'itsfatih').trim().toLowerCase();
-
-  const headers = {
-    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
-    'Accept': 'application/json, text/html, */*',
-    'Accept-Language': 'en-US,en;q=0.9',
-  };
-
+  const channel = new URL(req.url).searchParams.get('channel')?.trim().toLowerCase();
+  if (!channel || !/^[a-z0-9_-]{1,50}$/.test(channel)) return Response.json({}, { status: 400 });
   try {
-    const pageRes = await fetch(`https://kick.com/${encodeURIComponent(channel)}`, { headers, cache: 'no-store' });
-    const html = await pageRes.text();
-
-    // Chatroom ID'yi kazı
-    const chatroomMatch = html.match(/"chatroom"\s*:\s*\{\s*"id"\s*:\s*(\d+)/i) || 
-                          html.match(/\\?\"chatroom_id\\?\"\s*:\s*(\d+)/i) ||
-                          html.match(/chatrooms\.(\d+)\.v2/i);
-
-    // Güncel Pusher App Key'i HTML içinden dinamik olarak kazı (20 karakterli hex anahtarı)
-    const pusherKeyMatch = html.match(/pusher[_-]?key.*?([a-f0-9]{20})/i) || 
-                           html.match(/"key"\s*:\s*"([a-f0-9]{20})"/i) ||
-                           html.match(/VITE_PUSHER_APP_KEY.*?([a-f0-9]{20})/i);
-
-    const pusherKey = pusherKeyMatch ? pusherKeyMatch[1] : 'eb1d5f28308142977d07'; // Bulamazsa fallback
-
-    if (chatroomMatch && chatroomMatch[1]) {
-      return NextResponse.json({
-        chatroom: { id: Number(chatroomMatch[1]) },
-        chatroom_id: Number(chatroomMatch[1]),
-        pusher_key: pusherKey
-      });
-    }
-
-    return NextResponse.json({ error: 'Kanal verileri bulunamadı, engellenmiş olabilir.' }, { status: 404 });
-  } catch (error) {
-    return NextResponse.json({ error: 'Bağlantı hatası' }, { status: 500 });
+    const res = await fetch('https://kick.com/api/v2/channels/' + channel, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(6000),
+      next: { revalidate: 10 },
+    });
+    if (!res.ok) return Response.json({}, { status: res.status === 404 ? 404 : 502 });
+    const body = await res.json();
+    const data = body.data ?? body;
+    return Response.json({
+      chatroom_id: count(data.chatroom?.id, data.chatroom_id),
+      followers_count: count(data.followersCount, data.followers_count, data.user?.followers_count),
+      subscribers_count: count(data.subscribers_count, data.subscriber_count),
+      pusher_key: process.env.KICK_PUSHER_KEY || 'eb1d5f28308142977d07',
+    });
+  } catch {
+    return Response.json({}, { status: 502 });
   }
 }
