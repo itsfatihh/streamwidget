@@ -1,4 +1,5 @@
 'use client';
+import StreamMark from '@/components/StreamMark';
 import { previewLocale } from '@/lib/i18n';
 import StreamStats from '@/components/widgets/StreamStats';
 import { isStats } from '@/lib/streamStats';
@@ -132,8 +133,8 @@ export default function BuilderPage() {
           }`}
         >
           <span className="text-lg">←</span>
-          <span className="hidden sm:inline-flex items-center gap-2 mr-2 pr-4 border-r border-current/20 font-black tracking-tight text-lg"><svg width="30" height="30" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#53fc18"/><path d="M6 9h5l3 11 3-7h4l-5 11h-5zm13 0h7l-6 15h-3l5-12h-4z" fill="#0b1012"/></svg> StreamWidget</span>
-          <span>{lang === 'tr' ? 'Tüm Widgetlar' : 'All Widgets'}</span>
+          <span className="inline-flex items-center gap-2 sm:mr-2 sm:pr-4 sm:border-r border-current/20 font-black tracking-tight text-base sm:text-lg"><StreamMark /> StreamWidget</span>
+          <span className="hidden sm:inline">{lang === 'tr' ? 'Tüm Widgetlar' : 'All Widgets'}</span>
         </Link>
 
         {/* Sağ Kontroller */}

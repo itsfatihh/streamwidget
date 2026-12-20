@@ -1,4 +1,5 @@
 'use client';
+import StreamMark from '@/components/StreamMark';
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -101,7 +102,7 @@ export default function HomePage() {
       `}</style>
       <header className="border-b"><div className="sw-wrap h-[72px] flex items-center justify-between">
         <div className="flex items-center gap-2 font-black text-base sm:text-xl tracking-tight">
-          <svg width="30" height="30" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#53fc18"/><path d="M6 9h5l3 11 3-7h4l-5 11h-5zm13 0h7l-6 15h-3l5-12h-4z" fill="#0b1012"/></svg>
+          <StreamMark />
           StreamWidget
         </div><HeaderControls lang={lang} onLangChange={setLang}/>
       </div></header>
