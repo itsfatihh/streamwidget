@@ -21,10 +21,84 @@ export function useKickChat(input: string, receive: (message: Message) => void, 
     const abort = new AbortController();
     let timer = setTimeout(poll, 400);
     let failures = 0;
+    let polling = false;
     const seen = new Set<string>();
     const started = Date.now();
     let initial = true;
     let delivered = 0;
+    let socket: WebSocket | undefined;
+    let live = false;
+    let receivedLive = false;
+    let reconnect: ReturnType<typeof setTimeout> | undefined;
+    let watchdog: ReturnType<typeof setTimeout> | undefined;
+    let retries = 0;
+    function report() {
+      const mode = live ? 'Canlı sohbet bağlı' : 'Sohbet aralıklı kontrol ediliyor';
+      setStatus(mode + (delivered ? ' • ' + delivered + ' mesaj alındı' : ' • henüz mesaj yok'));
+    }
+    function retry() {
+      if (!active) return;
+      live = false;
+      clearTimeout(watchdog);
+      setStatus('Canlı bağlantı kesildi. Yeniden deneniyor.');
+      reconnect = setTimeout(connect, Math.min(30000, 2000 * 2 ** retries++));
+      clearTimeout(timer);
+      timer = setTimeout(poll, 0);
+    }
+    async function connect() {
+      try {
+        const res = await fetch('/api/kick?channel=' + encodeURIComponent(channel), {
+          signal: AbortSignal.any([abort.signal, AbortSignal.timeout(9000)]),
+          cache: 'no-store',
+        });
+        if (!res.ok) throw Error();
+        const id = (await res.json()).chatroom_id;
+        if (!active) return;
+        if (!Number.isSafeInteger(id) || id <= 0) throw Error();
+        const room = 'chatrooms.' + id + '.v2';
+        const ws = new WebSocket('wss://ws-us2.pusher.com/app/32cbd69e4b950bf97679?protocol=7&client=js&version=8.4.0-rc2&flash=false');
+        socket = ws;
+        const arm = (ms: number) => {
+          clearTimeout(watchdog);
+          watchdog = setTimeout(() => ws.close(), ms);
+        };
+        arm(12000);
+        ws.onclose = retry;
+        ws.onerror = () => ws.close();
+        ws.onmessage = ({ data }) => {
+          if (!active || ws !== socket || ws.readyState !== WebSocket.OPEN) return;
+          try {
+            const frame = JSON.parse(data);
+            if (live) arm(150000);
+            if (frame.event === 'pusher:connection_established') {
+              ws.send(JSON.stringify({ event: 'pusher:subscribe', data: { channel: room } }));
+            } else if (frame.event === 'pusher:ping') {
+              ws.send(JSON.stringify({ event: 'pusher:pong', data: {} }));
+            } else if (frame.event === 'pusher:error') {
+              ws.close();
+            } else if (frame.channel === room) {
+              if (frame.event === 'pusher_internal:subscription_succeeded') {
+                live = true;
+                retries = 0;
+                arm(150000);
+                report();
+              } else if (frame.event === 'App\\Events\\ChatMessageEvent') {
+                receivedLive = true;
+                deliver(typeof frame.data === 'string' ? JSON.parse(frame.data) : frame.data, true);
+                report();
+              }
+            }
+          } catch {
+            // Ignore malformed frames without stopping the stream.
+          }
+        };
+      } catch {
+        if (active) {
+          reconnect = setTimeout(connect, Math.min(30000, 3000 * 2 ** retries++));
+        }
+      }
+    }
+    if (historySize > 0) void connect();
     function deliver(message: Message, display: boolean) {
       if (
         !active ||
@@ -43,7 +117,8 @@ export function useKickChat(input: string, receive: (message: Message) => void, 
       }
     }
     async function poll() {
-      if (!active) return;
+      if (!active || polling) return;
+      polling = true;
       let delay = 4000;
       try {
         const res = await fetch('/api/kick-chat?channel=' + encodeURIComponent(channel), {
@@ -51,7 +126,7 @@ export function useKickChat(input: string, receive: (message: Message) => void, 
           cache: 'no-store',
         });
         if (!active) return;
-        if (res.status === 404) {
+        if (!live && res.status === 404) {
           setStatus('Kanal veya sohbet bulunamadı. Kanal adını kontrol et.');
           timer = setTimeout(poll, 30000);
           return;
@@ -65,20 +140,25 @@ export function useKickChat(input: string, receive: (message: Message) => void, 
         rows.forEach((msg: Message & { createdAt: number }, index: number) => {
           // HUD commands must never replay from chat history.
           const show =
-            historySize > 0 ? !initial || index >= rows.length - historySize : msg.createdAt >= started;
+            historySize > 0 ? !initial || (!receivedLive && index >= rows.length - historySize) || msg.createdAt >= started : msg.createdAt >= started;
           deliver(msg, show);
         });
         initial = false;
-        setStatus(delivered ? `Sohbet bağlı • ${delivered} mesaj alındı` : 'Sohbet bağlı • henüz mesaj yok');
+        report();
       } catch {
         if (!active) return;
         delay = Math.min(30000, 5000 * 2 ** failures++);
-        setStatus('Kick mesaj akışı alınamadı. Yeniden deneniyor.');
+        if (!live) setStatus('Kick mesaj akışı alınamadı. Yeniden deneniyor.');
+      } finally {
+        polling = false;
       }
-      if (active) timer = setTimeout(poll, delay);
+      if (active) timer = setTimeout(poll, live ? 30000 : delay);
     }
     return () => {
       active = false;
+      clearTimeout(reconnect);
+      clearTimeout(watchdog);
+      socket?.close();
       abort.abort();
       clearTimeout(timer);
     };
