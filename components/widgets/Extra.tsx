@@ -1,4 +1,5 @@
 'use client';
+import SocialLogo from '@/components/SocialLogo';
 import {useEffect,useState} from 'react';
 import {extras,socials,zones} from '@/lib/extras';
 
@@ -54,7 +55,7 @@ function Display({slug,p,preview}:Props){
   let value=down?(done&&p.finish?.trim()?p.finish:clock(left)):clock(elapsed);
   if(social){
     if(!network)return preview?<p className="text-sm text-white">{tr?'Önizleme için bir hesap adı gir.':'Enter a handle to preview.'}</p>:null;
-    label=network;value=p[network.toLowerCase()].trim();
+    value=p[network.toLowerCase()].trim();
   }else if(!timed){
     label=p.title?.trim()||(tr&&zone===zones[0]?'İstanbul':zone.split('/').pop()?.replaceAll('_',' '));
     value=now?new Intl.DateTimeFormat('en-US',{timeZone:zone,hourCycle:p.format==='12'?'h12':'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(now):'--:--:--';
@@ -66,10 +67,10 @@ function Display({slug,p,preview}:Props){
     <style>{'@keyframes swCard{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}'}</style>
     <div key={network||slug} onClick={timed?toggle:undefined}
       className="max-w-full rounded-2xl px-6 py-3 text-center select-none"
-      style={{animation:'swCard .32s ease-out',background:clear?'transparent':light?'#f7faf9':'#101619f5',color:light?'#121815':'white',
+      style={{display:social?'flex':'block',alignItems:'center',gap:12,animation:'swCard .32s ease-out',background:clear?'transparent':light?'#f7faf9':'#101619f5',color:light?'#121815':'white',
         cursor:timed?'pointer':'default',borderLeft:social?'5px solid '+accent:undefined,textShadow:clear?'0 2px 6px black':undefined}}>
-      <div className="text-xs font-bold tracking-widest uppercase break-words"><span style={{color:accent}}>● </span>{label}</div>
-      <div className="font-black tracking-tight tabular-nums break-words leading-tight" style={{fontSize:social||done?'clamp(18px,6vw,32px)':'clamp(22px,9vw,50px)'}}>{value}</div>
+      {social ? <SocialLogo network={network}/> : <div className="text-xs font-bold tracking-widest uppercase break-words"><span style={{color:accent}}>● </span>{label}</div>}
+      <div className="min-w-0 font-black tracking-tight tabular-nums break-words leading-tight" style={{fontSize:social||done?'clamp(18px,6vw,32px)':'clamp(22px,9vw,50px)'}}>{value}</div>
       {down&&<div className="h-1 rounded-full bg-gray-400/25 mt-2"><div className="h-full rounded-full transition-all" style={{width:100*left/length+'%',background:accent}}/></div>}
     </div>
     {preview&&timed&&<div className="flex flex-col gap-2 text-center text-xs text-white">

@@ -1,4 +1,5 @@
 'use client';
+import SocialLogo from '@/components/SocialLogo';
 import StreamMark from '@/components/StreamMark';
 
 import { useState, useEffect } from 'react';
@@ -40,8 +41,9 @@ function Demo({id,lang}:{id:string;lang:LangCode}) {
   const d = previewLocale(lang);
   const number = new Intl.NumberFormat(d.locale);
   if(isExtra(id)){
-    const demo:Record<string,string>={'world-clock':d.city+' · 18:42',stopwatch:'01:32:18',countdown:'04:59','social-rotation':'@StreamWidget'};
-    return <div className="sw-chip text-center"><div className="text-xs text-[#8dff69] tracking-wider">{id==='social-rotation'?'Instagram':WIDGETS_LIST.find(w=>w.id===id)?.name[lang]}</div><strong className="text-2xl">{demo[id]}</strong>
+    if(id==='social-rotation')return <div className="sw-chip flex items-center gap-3"><SocialLogo network="Instagram"/><strong className="text-xl">@StreamWidget</strong></div>;
+    const demo:Record<string,string>={'world-clock':d.city+' · 18:42',stopwatch:'01:32:18',countdown:'04:59'};
+    return <div className="sw-chip text-center"><div className="text-xs text-[#8dff69] tracking-wider">{WIDGETS_LIST.find(w=>w.id===id)?.name[lang]}</div><strong className="text-2xl">{demo[id]}</strong>
       {id==='countdown'&&<div className="h-1 w-20 mt-2 rounded-full bg-[#53fc18]"/>}</div>
   }
   if(id==='chat-overlay') return <div className="grid gap-1.5 text-xs">
