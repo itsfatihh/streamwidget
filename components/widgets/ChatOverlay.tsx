@@ -31,8 +31,14 @@ const icons: Record<string, string> = {
 
 function badgeImages(sender: { identity?: { badges?: Badge[]; badges_v2?: Badge[] }; badges_v2?: Badge[] }) {
   const modern = sender.identity?.badges_v2 ?? sender.badges_v2;
-  const badges = Array.isArray(modern) && modern.length ? modern : sender.identity?.badges;
-  if (!Array.isArray(badges)) return [];
+  const personal = Array.isArray(modern) ? modern : [];
+  const roles = sender.identity?.badges;
+  const types = new Set(personal.flatMap(b => [b?.badge_type, b?.type, b?.name])
+    .filter(Boolean).map(value => String(value).toLowerCase().replace(/[- ]/g, '_')));
+  const missing = Array.isArray(roles) ? roles.filter(b =>
+    b && !types.has(String(b.type || '').toLowerCase().replace(/[- ]/g, '_'))
+  ) : [];
+  const badges = [...missing, ...personal];
   return badges.filter(b => b && b.selected !== false && b.active !== false)
     .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
     .flatMap(b => {
