@@ -74,7 +74,7 @@ export default function BuilderPage() {
   if (!widget) {
     return (
       <div
-        className={`min-h-screen flex flex-col items-center justify-center p-4 ${themeMode === 'dark' ? 'bg-[#07090e] text-white' : 'bg-slate-50 text-slate-900'}`}
+        className={`min-h-screen flex flex-col items-center justify-center p-4 ${themeMode === 'dark' ? 'bg-[#0b0e10] text-white' : 'bg-slate-50 text-slate-900'}`}
       >
         <h1 className="text-2xl font-black mb-4">Widget Bulunamadı</h1>
         <Link
@@ -118,8 +118,8 @@ export default function BuilderPage() {
     >
       {/* Üst Menü */}
       <header
-        className={`w-full border-b backdrop-blur-xl px-6 py-4 flex items-center justify-between sticky top-0 z-50 transition-colors ${
-          isDark ? 'border-white/5 bg-[#0b0e14]/80' : 'border-slate-200 bg-white/80'
+        className={`w-full border-b backdrop-blur-xl px-4 md:px-8 py-4 flex items-center justify-between sticky top-0 z-50 transition-colors ${
+          isDark ? 'border-white/5 bg-[#15191c]/80' : 'border-slate-200 bg-white/80'
         }`}
       >
         <Link
@@ -129,59 +129,44 @@ export default function BuilderPage() {
           }`}
         >
           <span className="text-lg">←</span>
+          <span className="hidden sm:inline-flex items-center gap-2 mr-2 pr-4 border-r border-current/20 font-black tracking-tight text-lg"><svg width="30" height="30" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#53fc18"/><path d="M6 9h5l3 11 3-7h4l-5 11h-5zm13 0h7l-6 15h-3l5-12h-4z" fill="#0b1012"/></svg> StreamWidget</span>
           <span>{lang === 'tr' ? 'Tüm Widgetlar' : 'All Widgets'}</span>
         </Link>
 
         {/* Sağ Kontroller */}
         <div className="flex items-center gap-3">
-          <div
-            className={`flex items-center p-1 rounded-xl border ${
-              isDark ? 'bg-white/5 border-white/10' : 'bg-slate-200/70 border-slate-300'
-            }`}
-          >
-            {LANGUAGES.map((item) => (
-              <button
-                key={item.code}
-                onClick={() => changeLanguage(item.code)}
-                className={`px-2 py-1 text-[11px] font-black uppercase rounded-lg transition-all ${
-                  lang === item.code
-                    ? 'bg-emerald-500 text-black shadow-sm'
-                    : isDark
-                      ? 'text-white/50 hover:text-white'
-                      : 'text-slate-600 hover:text-slate-950'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-
+          <select aria-label="Language" value={lang} onChange={event=>changeLanguage(event.target.value)}
+            className={`cursor-pointer px-3 py-2 rounded-lg text-xs font-bold border ${isDark?'bg-[#1e2427] border-white/10':'bg-white border-slate-200'}`}>
+            {LANGUAGES.map(item=><option key={item.code} value={item.code}>{item.label}</option>)}
+          </select>
           <button
             onClick={toggleTheme}
             aria-label="Toggle Theme"
             className={`p-2 rounded-xl border text-sm font-bold transition-all flex items-center justify-center ${
               isDark
-                ? 'bg-white/5 border-white/10 text-yellow-400 hover:bg-white/10'
+                ? 'bg-white/5 border-white/10 text-white hover:bg-white/10'
                 : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 shadow-sm'
             }`}
           >
-            {isDark ? '☀️' : '🌙'}
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          {isDark ? <><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></> : <path d="M21 13A9 9 0 1 1 11 3a8 8 0 0 0 10 10Z"/>}
+        </svg>
           </button>
         </div>
       </header>
 
       {/* Ana Panel */}
-      <main className="flex-1 max-w-7xl w-full mx-auto p-6 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Sol Panel: Ayarlar */}
         <div
-          className={`lg:col-span-5 flex flex-col gap-6 rounded-3xl p-6 md:p-8 shadow-2xl border backdrop-blur-2xl transition-colors ${
+          className={`lg:col-span-5 min-w-0 flex flex-col gap-6 rounded-2xl p-5 md:p-7 shadow-lg border backdrop-blur-2xl transition-colors ${
             isDark
-              ? 'bg-[#0b0e14]/90 border-white/10'
+              ? 'bg-[#15191c]/90 border-white/10'
               : 'bg-white border-slate-200 text-slate-900 shadow-slate-200/50'
           }`}
         >
           <div>
-            <span className="text-[10px] font-mono font-black uppercase tracking-widest px-2.5 py-1 rounded-md bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+            <span style={{color:isDark?'#82ff54':'#256410'}} className="text-[10px] font-mono font-black uppercase tracking-widest px-2.5 py-1 rounded-md bg-[#53fc18]/10 text-[#469c21] border border-[#53fc18]/30">
               {widget.category}
             </span>
             <h1 className="text-2xl font-black tracking-tight mt-3">
@@ -201,7 +186,7 @@ export default function BuilderPage() {
               <div key={field.name} className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
                   <label
-                    className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-white/70' : 'text-slate-700'}`}
+                    className={`text-sm font-semibold tracking-normal ${isDark ? 'text-white/70' : 'text-slate-700'}`}
                   >
                     {field.label[lang] || field.label['en'] || field.label['tr']}
                   </label>
@@ -211,9 +196,9 @@ export default function BuilderPage() {
                   <select
                     value={formValues[field.name] || field.defaultValue}
                     onChange={(e) => handleChange(field.name, e.target.value)}
-                    className={`w-full rounded-xl px-3.5 py-2.5 text-sm font-medium border focus:outline-none focus:border-emerald-500 transition-colors ${
+                    className={`w-full rounded-xl px-3.5 py-2.5 text-sm font-medium border focus:outline-none focus:border-[#4bb42b] transition-colors ${
                       isDark
-                        ? 'bg-black/50 border-white/10 text-white'
+                        ? 'bg-[#0d1113] border-white/10 text-white'
                         : 'bg-slate-50 border-slate-200 text-slate-900'
                     }`}
                   >
@@ -230,7 +215,7 @@ export default function BuilderPage() {
                 ) : field.type === 'color' ? (
                   <div
                     className={`flex items-center gap-3 rounded-xl p-2 border ${
-                      isDark ? 'bg-black/50 border-white/10' : 'bg-slate-50 border-slate-200'
+                      isDark ? 'bg-[#0d1113] border-white/10' : 'bg-slate-50 border-slate-200'
                     }`}
                   >
                     <input
@@ -251,9 +236,9 @@ export default function BuilderPage() {
                     type="text"
                     value={formValues[field.name] !== undefined ? formValues[field.name] : field.defaultValue}
                     onChange={(e) => handleChange(field.name, e.target.value)}
-                    className={`w-full rounded-xl px-3.5 py-2.5 text-sm font-medium border focus:outline-none focus:border-emerald-500 transition-colors ${
+                    className={`w-full rounded-xl px-3.5 py-2.5 text-sm font-medium border focus:outline-none focus:border-[#4bb42b] transition-colors ${
                       isDark
-                        ? 'bg-black/50 border-white/10 text-white'
+                        ? 'bg-[#0d1113] border-white/10 text-white'
                         : 'bg-slate-50 border-slate-200 text-slate-900'
                     }`}
                   />
@@ -280,52 +265,21 @@ export default function BuilderPage() {
               <code className="select-all break-all text-xs">{nativeChat}</code>
             </div>
           )}
-          {/* OBS Link Alanı */}
-          <div
-            className={`flex flex-col gap-2 pt-2 border-t ${isDark ? 'border-white/5' : 'border-slate-100'}`}
-          >
-            <span
-              className={`text-[11px] font-mono font-bold uppercase tracking-wider ${isDark ? 'text-white/50' : 'text-slate-500'}`}
-            >
-              OBS TARAYICI KAYNAĞI LİNKİ
-            </span>
-            <div className="flex items-center gap-2">
-              <input
-                type="text"
-                readOnly
-                value={obsUrl}
-                className={`flex-1 rounded-xl px-3.5 py-2.5 text-xs font-mono truncate select-all border focus:outline-none ${
-                  isDark
-                    ? 'bg-black/70 border-white/10 text-white/70'
-                    : 'bg-slate-50 border-slate-200 text-slate-700'
-                }`}
-              />
-              <button
-                onClick={copyToClipboard}
-                className={`px-5 py-2.5 rounded-xl font-bold text-xs transition-all whitespace-nowrap shadow-lg ${
-                  copied
-                    ? 'bg-black text-white dark:bg-white dark:text-black'
-                    : 'bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold shadow-emerald-500/20'
-                }`}
-              >
-                {copied ? 'Kopyalandı!' : 'Linki Kopyala'}
-              </button>
-            </div>
-          </div>
+
         </div>
 
         {/* Sağ Panel: Canlı Önizleme */}
-        <div className="lg:col-span-7 flex flex-col gap-4">
+        <div className="lg:col-span-7 min-w-0 lg:sticky lg:top-24 flex flex-col gap-4">
           <div className="flex items-center justify-between px-2">
             <span
-              className={`text-[11px] font-mono font-black uppercase tracking-widest ${isDark ? 'text-white/40' : 'text-slate-500'}`}
+              className={`text-[11px] font-mono font-black uppercase tracking-widest ${isDark ? 'text-white/70' : 'text-slate-500'}`}
             >
-              CANLI ÖNİZLEME
+              {lang==='tr'?'Canlı önizleme':'Live preview'}
             </span>
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-[#53fc18] shadow-[0_0_10px_#53fc1880]" />
           </div>
 
-          <div className="w-full aspect-video min-h-[330px] bg-[#050608] border border-white/10 rounded-3xl overflow-hidden shadow-2xl relative flex items-center justify-center p-6 bg-[radial-gradient(#ffffff0a_1px,transparent_1px)] [background-size:16px_16px]">
+          <div className="w-full aspect-video min-h-[330px] bg-[#101518] border border-white/10 rounded-2xl overflow-hidden shadow-lg relative flex items-center justify-center p-3 md:p-6 bg-[radial-gradient(#ffffff18_1px,transparent_1px)] [background-size:16px_16px]">
             {slug === 'irl-hud' && <IrlHudWidget searchParams={{ ...formValues, preview: '1' }} />}
             {slug === 'mini-map' && <MiniMapWidget searchParams={{ ...formValues, preview: '1' }} />}
             {slug === 'follower-goal' && (
@@ -338,6 +292,38 @@ export default function BuilderPage() {
             {slug === 'qr-tip' && <QrTipWidget searchParams={{ ...formValues, preview: '1' }} />}
           </div>
 
+          {/* OBS Link Alanı */}
+          <div
+            className={`flex flex-col gap-3 p-4 border rounded-2xl ${isDark ? 'border-white/10 bg-[#15191c]' : 'border-slate-200 bg-white'}`}
+          >
+            <span
+              className={`text-[11px] font-mono font-bold uppercase tracking-wider ${isDark ? 'text-white/50' : 'text-slate-500'}`}
+            >
+              {lang === 'tr' ? 'OBS tarayıcı kaynağı' : 'OBS browser source'}
+            </span>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                readOnly
+                value={obsUrl}
+                className={`min-w-0 flex-1 rounded-xl px-3.5 py-2.5 text-xs font-mono truncate select-all border focus:outline-none ${
+                  isDark
+                    ? 'bg-black/70 border-white/10 text-white/70'
+                    : 'bg-slate-50 border-slate-200 text-slate-700'
+                }`}
+              />
+              <button
+                onClick={copyToClipboard}
+                className={`px-5 py-2.5 rounded-xl font-bold text-xs transition-all whitespace-nowrap shadow-lg ${
+                  copied
+                    ? 'bg-black text-white dark:bg-white dark:text-black'
+                    : 'bg-[#53fc18] hover:bg-[#8aff5e] text-black font-extrabold shadow-none'
+                }`}
+              >
+                {copied ? (lang==='tr'?'Kopyalandı!':'Copied!') : (lang==='tr'?'Linki kopyala':'Copy link')}
+              </button>
+            </div>
+          </div>
           {/* IRL HUD Chat Komutları Kullanım Kılavuzu */}
           {slug === 'mini-map' && formValues.session && (
             <div className="space-y-2 text-sm">
@@ -358,7 +344,7 @@ export default function BuilderPage() {
             <div
               className={`rounded-3xl p-6 shadow-xl border flex flex-col gap-3.5 transition-colors ${
                 isDark
-                  ? 'bg-[#0b0e14]/90 border-white/10 text-white/80'
+                  ? 'bg-[#15191c]/90 border-white/10 text-white/80'
                   : 'bg-white border-slate-200 text-slate-700 shadow-slate-200/50'
               }`}
             >
