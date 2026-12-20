@@ -109,3 +109,19 @@ export const UI_TEXTS: Record<LangCode, Record<string, string>> = {
     themeDark: 'Темная',
   },
 };
+
+
+const previewLocales = {
+  tr: {"locale":"tr-TR","city":"İstanbul","country":"TR","money":"320 TL / 500 TL","chat":"Harika yayın!","subs":"Abone","followers":"Takipçi","goal":"Hedef","help":"Konumu ve hava durumunu bu şehre göre ayarlar."},
+  en: {"locale":"en-US","city":"New York","country":"US","money":"$320 / $500","chat":"Great stream!","subs":"Subs","followers":"Followers","goal":"Goal","help":"Sets the location and weather for this city."},
+  de: {"locale":"de-DE","city":"Berlin","country":"DE","money":"320 € / 500 €","chat":"Super Stream!","subs":"Abos","followers":"Follower","goal":"Ziel","help":"Stellt Ort und Wetter für diese Stadt ein."},
+  fr: {"locale":"fr-FR","city":"Paris","country":"FR","money":"320 € / 500 €","chat":"Super live !","subs":"Abonnés","followers":"Followers","goal":"Objectif","help":"Affiche la localisation et la météo de cette ville."},
+  es: {"locale":"es-ES","city":"Madrid","country":"ES","money":"320 € / 500 €","chat":"¡Gran directo!","subs":"Suscriptores","followers":"Seguidores","goal":"Meta","help":"Muestra la ubicación y el tiempo de esta ciudad."},
+  pt: {"locale":"pt-BR","city":"São Paulo","country":"BR","money":"R$ 320 / R$ 500","chat":"Ótima live!","subs":"Inscritos","followers":"Seguidores","goal":"Meta","help":"Mostra a localização e o clima desta cidade."},
+  ru: {"locale":"ru-RU","city":"Москва","country":"RU","money":"320 ₽ / 500 ₽","chat":"Классный стрим!","subs":"Подписки","followers":"Фолловеры","goal":"Цель","help":"Показывает местоположение и погоду в этом городе."},
+} satisfies Record<LangCode, Record<string,string>>;
+
+export function previewLocale(lang: string) {
+  return Object.prototype.hasOwnProperty.call(previewLocales, lang)
+    ? previewLocales[lang as LangCode] : previewLocales.en;
+}
