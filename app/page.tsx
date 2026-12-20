@@ -3,6 +3,7 @@ import StreamMark from '@/components/StreamMark';
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import {isExtra} from '@/lib/extras';
 import { panels, metrics, isStats } from '@/lib/streamStats';
 import { WIDGETS_LIST } from '@/lib/widgets';
 import { LangCode, UI_TEXTS, previewLocale } from '@/lib/i18n';
@@ -38,6 +39,11 @@ function Landscape() {
 function Demo({id,lang}:{id:string;lang:LangCode}) {
   const d = previewLocale(lang);
   const number = new Intl.NumberFormat(d.locale);
+  if(isExtra(id)){
+    const demo:Record<string,string>={'world-clock':d.city+' · 18:42',stopwatch:'01:32:18',countdown:'04:59','social-rotation':'@StreamWidget'};
+    return <div className="sw-chip text-center"><div className="text-xs text-[#8dff69] tracking-wider">{id==='social-rotation'?'Instagram':WIDGETS_LIST.find(w=>w.id===id)?.name[lang]}</div><strong className="text-2xl">{demo[id]}</strong>
+      {id==='countdown'&&<div className="h-1 w-20 mt-2 rounded-full bg-[#53fc18]"/>}</div>
+  }
   if(id==='chat-overlay') return <div className="grid gap-1.5 text-xs">
     <div className="sw-chip"><b style={{color:'#53fc18'}}>✦ nova</b>　{d.chat} 🔥</div>
     <div className="sw-chip ml-4"><b style={{color:'#baabff'}}>◆ pixel</b>　GG! 👏</div></div>;
@@ -79,7 +85,7 @@ export default function HomePage() {
 
   const [filter,setFilter]=useState('all');
   const tr=lang==='tr';
-  const group=(id:string)=>isStats(id)?'Stats':['mini-map','irl-hud'].includes(id)?'IRL':id==='chat-overlay'?'Chat':id==='qr-tip'?'QR':'Goals';
+  const group=(id:string)=>isExtra(id)?'Tools':isStats(id)?'Stats':['mini-map','irl-hud'].includes(id)?'IRL':id==='chat-overlay'?'Chat':id==='qr-tip'?'QR':'Goals';
   const list=WIDGETS_LIST.filter(w=>filter==='all'||group(w.id)===filter);
   return (
     <div className="sw-home min-h-screen">
@@ -117,11 +123,11 @@ export default function HomePage() {
         </section>
         <div className="flex flex-wrap gap-4 justify-between items-center mt-9 mb-5">
           <h2 className="text-2xl font-bold tracking-tight">{tr?'Widget kütüphanesi':'Widgets'} <span className="text-sm font-mono align-middle opacity-60">({list.length})</span></h2>
-          <div className="flex flex-wrap gap-1">{['all','Stats','Chat','IRL','Goals','QR'].map(key=><button key={key} className="sw-tab" aria-pressed={key===filter} onClick={()=>setFilter(key)}>{key==='all'?({tr:'Tümü',en:'All',de:'Alle',es:'Todos',fr:'Tous',pt:'Todos',ru:'Все'})[lang]:key==='Stats'?(tr?'İstatistik':'Stats'):tr&&key==='Goals'?'Hedefler':tr&&key==='Chat'?'Sohbet':key}</button>)}</div>
+          <div className="flex flex-wrap gap-1">{['all','Tools','Stats','Chat','IRL','Goals','QR'].map(key=><button key={key} className="sw-tab" aria-pressed={key===filter} onClick={()=>setFilter(key)}>{key==='all'?({tr:'Tümü',en:'All',de:'Alle',es:'Todos',fr:'Tous',pt:'Todos',ru:'Все'})[lang]:key==='Tools'?({tr:'Araçlar',en:'Tools',de:'Tools',es:'Herramientas',fr:'Outils',pt:'Ferramentas',ru:'Инструменты'})[lang]:key==='Stats'?(tr?'İstatistik':'Stats'):tr&&key==='Goals'?'Hedefler':tr&&key==='Chat'?'Sohbet':key}</button>)}</div>
         </div>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {list.map(w=><Link className="sw-card border rounded-2xl overflow-hidden flex flex-col" href={'/builder/'+w.id} key={w.id}>
-            <div aria-hidden="true" className="sw-demo flex items-center justify-center h-40" style={{'--glow':({'Stats':'#14785970','Chat':'#56347b77','IRL':'#11695969','Goals':'#27609955','QR':'#88622955'} as Record<string,string>)[group(w.id)]} as React.CSSProperties}><Demo id={w.id} lang={lang}/></div>
+            <div aria-hidden="true" className="sw-demo flex items-center justify-center h-40" style={{'--glow':({'Tools':'#674aa970','Stats':'#14785970','Chat':'#56347b77','IRL':'#11695969','Goals':'#27609955','QR':'#88622955'} as Record<string,string>)[group(w.id)]} as React.CSSProperties}><Demo id={w.id} lang={lang}/></div>
             <div className="p-5 flex flex-col flex-1">
               <h3 className="text-lg tracking-tight font-bold">{w.name[lang]||w.name.en}</h3>
               <p className="mt-2 mb-5 text-sm leading-relaxed" style={{color:'var(--text-muted)'}}>{w.description[lang]||w.description.en}</p>

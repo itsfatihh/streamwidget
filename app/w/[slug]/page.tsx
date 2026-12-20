@@ -1,4 +1,6 @@
 import StreamStats from '@/components/widgets/StreamStats';
+import {isExtra} from '@/lib/extras';
+import Extra from '@/components/widgets/Extra';
 import { isStats } from '@/lib/streamStats';
 import React from 'react';
 import { notFound } from 'next/navigation';
@@ -30,6 +32,7 @@ export default async function WidgetRenderPage({
     }
   }
 
+  if (isExtra(slug)) return <div className="obs-overlay h-screen w-full"><Extra slug={slug} p={parsedParams}/></div>;
   if (isStats(slug)) return <div className="obs-overlay h-screen w-full"><StreamStats slug={slug} params={parsedParams}/></div>;
   if (slug === 'irl-hud') return <IrlHudWidget searchParams={parsedParams} />;
   if (slug === 'mini-map') return <MiniMapWidget searchParams={parsedParams} />;

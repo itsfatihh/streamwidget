@@ -1,3 +1,4 @@
+import {extras} from './extras';
 import { statsWidgets } from './streamStats';
 import { subGoalWidget } from "./widgets_config/subGoal";
 import { subCounterWidget } from "./widgets_config/subCounter";
@@ -301,6 +302,7 @@ export const WIDGETS_LIST: WidgetDef[] = [
       }
     ]
   },
+  ...extras,
   ...statsWidgets,
   subGoalWidget, subCounterWidget, goalBarWidget,
   {
