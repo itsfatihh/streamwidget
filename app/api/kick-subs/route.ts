@@ -23,6 +23,7 @@ function fail(reason: string, status: number) {
 export async function GET(req: Request) {
   const channel = new URL(req.url).searchParams.get('channel')?.trim().toLowerCase();
   if (!channel || !/^[a-z0-9_-]{1,25}$/.test(channel)) return fail('invalid_channel', 400);
+  // Both server-only credentials must be configured on the Production deployment.
   const id = process.env.KICK_CLIENT_ID?.trim();
   const secret = process.env.KICK_CLIENT_SECRET?.trim();
   if (!id || !secret) return fail('not_configured', 503);
