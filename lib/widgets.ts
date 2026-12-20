@@ -236,9 +236,52 @@ export const WIDGETS_LIST: WidgetDef[] = [
         defaultValue: "dark",
         options: [
           { label: { tr: "Karanlık Kapsül", en: "Dark Capsule", de: "Dunkel", es: "Cápsula Oscura", fr: "Sombre", pt: "Escuro", ru: "Темная" }, value: "dark" },
-          { label: { tr: "Aydınlık Kapsül", en: "Light Capsule", de: "Hell", es: "Cápsula Clara", fr: "Clair", pt: "Claro", ru: "Светлая" }, value: "light" }
+          { label: { tr: "Aydınlık Kapsül", en: "Light Capsule", de: "Hell", es: "Cápsula Clara", fr: "Clair", pt: "Claro", ru: "Светлая" }, value: "light" },
+          {"value":"neon","label":{"tr":"Neon Mint","en":"Neon Mint"}},
+          {"value":"aurora","label":{"tr":"Aurora","en":"Aurora"}},
+          {"value":"sunset","label":{"tr":"Gün Batımı","en":"Sunset","de":"Sonnenuntergang","es":"Atardecer","fr":"Crépuscule","pt":"Pôr do sol","ru":"Закат"}},
+          {"value":"arcade","label":{"tr":"Retro Arcade","en":"Retro Arcade"}},
+          {"value":"glass","label":{"tr":"Buzlu Cam","en":"Frosted Glass","de":"Milchglas","es":"Cristal mate","fr":"Verre dépoli","pt":"Vidro fosco","ru":"Матовое стекло"}},
+          {"value":"minimal","label":{"tr":"Minimal · Şeffaf","en":"Minimal · Transparent","de":"Minimal · Transparent","es":"Minimal · Transparente","fr":"Minimal · Transparent","pt":"Minimal · Transparente","ru":"Минимализм"}}
         ]
       },
+      {"name":"enter","label":{"tr":"Giriş animasyonu","en":"Entry animation","de":"Einblenden","es":"Entrada","fr":"Entrée","pt":"Entrada","ru":"Появление"},"type":"select","defaultValue":"fade",
+        "options":[
+          {"value":"fade","label":{"tr":"Solma","en":"Fade","de":"Überblenden","es":"Fundido","fr":"Fondu","pt":"Desvanecer","ru":"Затухание"}},
+          {"value":"left","label":{"tr":"Sol","en":"Left","de":"Links","es":"Izquierda","fr":"Gauche","pt":"Esquerda","ru":"Слева"}},
+          {"value":"right","label":{"tr":"Sağ","en":"Right","de":"Rechts","es":"Derecha","fr":"Droite","pt":"Direita","ru":"Справа"}},
+          {"value":"top","label":{"tr":"Üst","en":"Top","de":"Oben","es":"Arriba","fr":"Haut","pt":"Cima","ru":"Сверху"}},
+          {"value":"bottom","label":{"tr":"Alt","en":"Bottom","de":"Unten","es":"Abajo","fr":"Bas","pt":"Baixo","ru":"Снизу"}},
+          {"value":"zoom","label":{"tr":"Zoom","en":"Zoom"}},
+          {"value":"none","label":{"tr":"Animasyonsuz","en":"None","de":"Keine","es":"Ninguna","fr":"Aucune","pt":"Nenhuma","ru":"Нет"}}]},
+      {"name":"auto_hide","label":{"tr":"Mesajları otomatik gizle","en":"Auto-hide messages","de":"Automatisch ausblenden","es":"Ocultar automáticamente","fr":"Masquer automatiquement","pt":"Ocultar automaticamente","ru":"Автоскрытие"},"type":"select","defaultValue":"false",
+        "options":[
+          {"value":"false","label":{"tr":"Kapalı","en":"Off","de":"Aus","es":"No","fr":"Non","pt":"Não","ru":"Выкл"}},
+          {"value":"true","label":{"tr":"Açık","en":"On","de":"Ein","es":"Sí","fr":"Oui","pt":"Sim","ru":"Вкл"}}]},
+      {"name":"duration","label":{"tr":"Ekranda kalma süresi (sn)","en":"Visible time (seconds)","de":"Dauer (Sekunden)","es":"Duración (s)","fr":"Durée (s)","pt":"Duração (s)","ru":"Время (с)"},"type":"select","defaultValue":"15",
+        "options":[
+          {"value":"3","label":{"tr":"3 s","en":"3 s"}},
+          {"value":"5","label":{"tr":"5 s","en":"5 s"}},
+          {"value":"8","label":{"tr":"8 s","en":"8 s"}},
+          {"value":"10","label":{"tr":"10 s","en":"10 s"}},
+          {"value":"15","label":{"tr":"15 s","en":"15 s"}},
+          {"value":"20","label":{"tr":"20 s","en":"20 s"}},
+          {"value":"30","label":{"tr":"30 s","en":"30 s"}},
+          {"value":"45","label":{"tr":"45 s","en":"45 s"}},
+          {"value":"60","label":{"tr":"60 s","en":"60 s"}},
+          {"value":"90","label":{"tr":"90 s","en":"90 s"}},
+          {"value":"120","label":{"tr":"120 s","en":"120 s"}},
+          {"value":"180","label":{"tr":"180 s","en":"180 s"}},
+          {"value":"300","label":{"tr":"300 s","en":"300 s"}}]},
+      {"name":"exit","label":{"tr":"Çıkış animasyonu","en":"Exit animation","de":"Ausblenden","es":"Salida","fr":"Sortie","pt":"Saída","ru":"Исчезновение"},"type":"select","defaultValue":"fade",
+        "options":[
+          {"value":"fade","label":{"tr":"Solma","en":"Fade","de":"Überblenden","es":"Fundido","fr":"Fondu","pt":"Desvanecer","ru":"Затухание"}},
+          {"value":"left","label":{"tr":"Sol","en":"Left","de":"Links","es":"Izquierda","fr":"Gauche","pt":"Esquerda","ru":"Слева"}},
+          {"value":"right","label":{"tr":"Sağ","en":"Right","de":"Rechts","es":"Derecha","fr":"Droite","pt":"Direita","ru":"Справа"}},
+          {"value":"top","label":{"tr":"Üst","en":"Top","de":"Oben","es":"Arriba","fr":"Haut","pt":"Cima","ru":"Сверху"}},
+          {"value":"bottom","label":{"tr":"Alt","en":"Bottom","de":"Unten","es":"Abajo","fr":"Bas","pt":"Baixo","ru":"Снизу"}},
+          {"value":"zoom","label":{"tr":"Zoom","en":"Zoom"}},
+          {"value":"none","label":{"tr":"Animasyonsuz","en":"None","de":"Keine","es":"Ninguna","fr":"Aucune","pt":"Nenhuma","ru":"Нет"}}]},
       {
         name: "font_size",
         label: { tr: "Yazı Boyutu (px)", en: "Font Size (px)", de: "Schriftgröße", es: "Tamaño de Fuente", fr: "Taille de Police", pt: "Tamanho da Fonte", ru: "Размер шрифта" },
