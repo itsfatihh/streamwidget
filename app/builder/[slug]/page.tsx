@@ -1,4 +1,5 @@
 'use client';
+import { previewLocale } from '@/lib/i18n';
 import { kickSlug } from '@/lib/kickChannel';
 
 import { QRCodeSVG } from 'qrcode.react';
@@ -370,13 +371,11 @@ export default function BuilderPage() {
                 >
                   <div className="flex items-center gap-2">
                     <code className="px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-500 font-mono text-xs font-bold">
-                      !location &lt;Şehir&gt;
+                      !location {previewLocale(lang).city}
                     </code>
                   </div>
                   <span className="text-[11px] font-medium opacity-80">
-                    {lang === 'tr'
-                      ? 'Örn: !location Berlin — Konumu ve hava durumunu o şehre eşitler.'
-                      : 'Ex: !location Berlin — Sets location and syncs live weather.'}
+                    {previewLocale(lang).help}
                   </span>
                 </div>
 
