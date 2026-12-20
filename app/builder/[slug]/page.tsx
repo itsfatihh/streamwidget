@@ -17,6 +17,7 @@ import MiniMapWidget from '@/components/widgets/MiniMap';
 import FollowerGoalWidget from '@/components/widgets/FollowerGoal';
 import SubGoalWidget from '@/components/widgets/SubGoal';
 import GoalBarWidget from '@/components/widgets/GoalBar';
+import PinWidget from '@/components/widgets/PinWidget';
 import ChatOverlayWidget from '@/components/widgets/ChatOverlay';
 import SubCounterWidget from '@/components/widgets/SubCounter';
 import QrTipWidget from '@/components/widgets/QrTip';
@@ -99,7 +100,7 @@ export default function BuilderPage() {
 
   const chatSlug = slug === 'chat-overlay' ? kickSlug(formValues.channel || '') : '';
   const nativeChat = chatSlug ? 'https://kick.com/popout/' + chatSlug + '/chat' : '';
-  const queryParams = new URLSearchParams((isStats(slug)||isExtra(slug))?{...formValues,lang}:formValues).toString();
+  const queryParams = new URLSearchParams((isStats(slug)||isExtra(slug)||slug==='pinned-message')?{...formValues,lang}:formValues).toString();
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://www.streamwidget.live';
   const obsUrl = `${baseUrl}/w/${slug}?${queryParams}`;
 
@@ -293,6 +294,7 @@ export default function BuilderPage() {
             )}
             {slug === 'sub-goal' && <SubGoalWidget searchParams={{ ...formValues, preview: '1' }} />}
             {slug === 'goal-bar' && <GoalBarWidget searchParams={{ ...formValues, preview: '1' }} />}
+            {slug === 'pinned-message' && <PinWidget p={{...formValues,lang}} preview/>}
             {slug === 'chat-overlay' && <ChatOverlayWidget searchParams={{ ...formValues, uiLang: lang, preview: '1' }} />}
             {isExtra(slug) && <Extra slug={slug} p={{...formValues,lang}} preview/>}
             {isStats(slug) && <StreamStats slug={slug} params={{...formValues,lang}} preview/>}

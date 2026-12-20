@@ -204,6 +204,19 @@ export const WIDGETS_LIST: WidgetDef[] = [
     ]
   },
   {
+    id:'pinned-message',category:'CHAT',
+    name:{tr:'Sabitlenen mesaj',en:'Pinned message',de:'Angeheftete Nachricht',es:'Mensaje fijado',fr:'Message épinglé',pt:'Mensagem fixada',ru:'Закреплённое сообщение'},
+    description:{tr:'Kick’te sabitlenen mesajı kaldırılana kadar göster. Yeni sabitlemelerde kısa bir ses çal.',en:'Show the current Kick pin until removed, with an optional chime for new pins.'},
+    fields:[
+      {name:'channel',type:'text',defaultValue:'elraenn',label:{tr:'Kick kanalı',en:'Kick channel'}},
+      {name:'volume',type:'select',defaultValue:'25',label:{tr:'Bildirim sesi',en:'Chime volume'},options:[
+        {value:'0',label:{tr:'Kapalı',en:'Off'}},...['10','25','50','75','100'].map(value=>({value,label:{tr:'%'+value,en:value+'%'}}))
+      ]},
+      {name:'size',type:'text',defaultValue:'20',label:{tr:'Yazı boyutu (px)',en:'Font size (px)'}},
+      {name:'accent',type:'color',defaultValue:'#53fc18',label:{tr:'Vurgu rengi',en:'Accent color'}}
+    ]
+  },
+  {
     id: "chat-overlay",
     name: {
       tr: "Canlı Sohbet Kutusu",

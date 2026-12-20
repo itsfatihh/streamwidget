@@ -9,6 +9,7 @@ import MiniMapWidget from '@/components/widgets/MiniMap';
 import FollowerGoalWidget from '@/components/widgets/FollowerGoal';
 import SubGoalWidget from '@/components/widgets/SubGoal';
 import GoalBarWidget from '@/components/widgets/GoalBar';
+import PinWidget from '@/components/widgets/PinWidget';
 import ChatOverlayWidget from '@/components/widgets/ChatOverlay';
 import SubCounterWidget from '@/components/widgets/SubCounter';
 import QrTipWidget from '@/components/widgets/QrTip';
@@ -39,6 +40,7 @@ export default async function WidgetRenderPage({
   if (slug === 'follower-goal') return <FollowerGoalWidget searchParams={parsedParams} />;
   if (slug === 'sub-goal') return <SubGoalWidget searchParams={parsedParams} />;
   if (slug === 'goal-bar') return <GoalBarWidget searchParams={parsedParams} />;
+  if (slug === 'pinned-message') return <div className="obs-overlay h-screen w-full"><PinWidget p={parsedParams}/></div>;
   if (slug === 'chat-overlay') return <ChatOverlayWidget searchParams={parsedParams} />;
   if (slug === 'sub-counter') return <SubCounterWidget searchParams={parsedParams} />;
   if (slug === 'qr-tip') return <QrTipWidget searchParams={parsedParams} />;

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { parsePin } from './parsePin';
 import { kickSlug } from './kickChannel';
 
 export type Message = {
@@ -7,8 +8,11 @@ export type Message = {
   sender: { username: string; identity?: { color?: string; badges?: { type: string; text?: string }[] } };
 };
 
-export function useKickChat(input: string, receive: (message: Message) => void, historySize = 0) {
+export function useKickChat(input: string, receive: (message: Message) => void, historySize = 0, onPin?: (pin: ReturnType<typeof parsePin>, sound:boolean)=>void) {
   const channel = kickSlug(input);
+  const pinHandler=useRef(onPin);
+  const pins=!!onPin;
+  useEffect(()=>{pinHandler.current=onPin;},[onPin]);
   const handler = useRef(receive);
   useEffect(() => {
     handler.current = receive;
@@ -25,6 +29,17 @@ export function useKickChat(input: string, receive: (message: Message) => void, 
     const seen = new Set<string>();
     const started = Date.now();
     let initial = true;
+    let lastPin:string|null|undefined;
+    let ignoreHistoryUntil=0;
+    function updatePin(raw:unknown,event:boolean){
+      const pin=parsePin(raw);
+      if(pin===undefined)return;
+      if(event)ignoreHistoryUntil=Date.now()+8500;
+      const id=pin?.id??null;
+      if(id===lastPin)return;
+      pinHandler.current?.(pin,!!pin&&(event||lastPin!==undefined));
+      lastPin=id;
+    }
     let delivered = 0;
     let socket: WebSocket | undefined;
     let live = false;
@@ -82,7 +97,11 @@ export function useKickChat(input: string, receive: (message: Message) => void, 
                 retries = 0;
                 arm(150000);
                 report();
-              } else if (frame.event === 'App\\Events\\ChatMessageEvent') {
+              } else if (pins && frame.event?.endsWith('PinnedMessageCreatedEvent')) {
+                updatePin(frame.data,true);
+              } else if (pins && frame.event?.endsWith('PinnedMessageDeletedEvent')) {
+                updatePin(null,true);
+              } else if (!pins && frame.event === 'App\\Events\\ChatMessageEvent') {
                 receivedLive = true;
                 deliver(typeof frame.data === 'string' ? JSON.parse(frame.data) : frame.data, true);
                 report();
@@ -98,7 +117,7 @@ export function useKickChat(input: string, receive: (message: Message) => void, 
         }
       }
     }
-    if (historySize > 0) void connect();
+    if (pins || historySize > 0) void connect();
     function deliver(message: Message, display: boolean) {
       if (
         !active ||
@@ -121,7 +140,8 @@ export function useKickChat(input: string, receive: (message: Message) => void, 
       polling = true;
       let delay = 4000;
       try {
-        const res = await fetch('/api/kick-chat?channel=' + encodeURIComponent(channel), {
+        const requested=Date.now();
+        const res = await fetch('/api/kick-chat?channel=' + encodeURIComponent(channel) + (pins?'&pin=1':''), {
           signal: AbortSignal.any([abort.signal, AbortSignal.timeout(11000)]),
           cache: 'no-store',
         });
@@ -136,6 +156,7 @@ export function useKickChat(input: string, receive: (message: Message) => void, 
         if (!active) return;
         failures = 0;
         // Kick returns newest first. Seed deduplication with the entire first page.
+        if(pins && requested>=ignoreHistoryUntil)updatePin(data.pin,false);
         const rows = data.messages.reverse();
         rows.forEach((msg: Message & { createdAt: number }, index: number) => {
           // HUD commands must never replay from chat history.
@@ -152,7 +173,7 @@ export function useKickChat(input: string, receive: (message: Message) => void, 
       } finally {
         polling = false;
       }
-      if (active) timer = setTimeout(poll, live ? 30000 : delay);
+      if (active) timer = setTimeout(poll, live ? (pins?12000:30000) : delay);
     }
     return () => {
       active = false;
@@ -162,6 +183,6 @@ export function useKickChat(input: string, receive: (message: Message) => void, 
       abort.abort();
       clearTimeout(timer);
     };
-  }, [channel, historySize]);
+  }, [channel, historySize,pins]);
   return channel ? status : 'Geçerli bir Kick kanal adı gir.';
 }

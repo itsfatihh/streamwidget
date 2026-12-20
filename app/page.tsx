@@ -46,6 +46,7 @@ function Demo({id,lang}:{id:string;lang:LangCode}) {
     return <div className="sw-chip text-center"><div className="text-xs text-[#8dff69] tracking-wider">{WIDGETS_LIST.find(w=>w.id===id)?.name[lang]}</div><strong className="text-2xl">{demo[id]}</strong>
       {id==='countdown'&&<div className="h-1 w-20 mt-2 rounded-full bg-[#53fc18]"/>}</div>
   }
+  if(id==='pinned-message')return <div className="sw-chip text-sm" style={{borderLeft:'4px solid #53fc18'}}><b className="text-[#53fc18]">📌 nova</b><div>{d.chat} 👋</div></div>;
   if(id==='chat-overlay') return <div className="grid gap-1.5 text-xs">
     <div className="sw-chip"><b style={{color:'#53fc18'}}>✦ nova</b>　{d.chat} 🔥</div>
     <div className="sw-chip ml-4"><b style={{color:'#baabff'}}>◆ pixel</b>　GG! 👏</div></div>;
@@ -87,7 +88,7 @@ export default function HomePage() {
 
   const [filter,setFilter]=useState('all');
   const tr=lang==='tr';
-  const group=(id:string)=>isExtra(id)?'Tools':isStats(id)?'Stats':['mini-map','irl-hud'].includes(id)?'IRL':id==='chat-overlay'?'Chat':id==='qr-tip'?'QR':'Goals';
+  const group=(id:string)=>isExtra(id)?'Tools':isStats(id)?'Stats':['mini-map','irl-hud'].includes(id)?'IRL':['chat-overlay','pinned-message'].includes(id)?'Chat':id==='qr-tip'?'QR':'Goals';
   const list=WIDGETS_LIST.filter(w=>filter==='all'||group(w.id)===filter);
   return (
     <div className="sw-home min-h-screen">

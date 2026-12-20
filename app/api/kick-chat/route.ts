@@ -1,3 +1,4 @@
+import { parsePin } from '@/lib/parsePin';
 import { kickData } from '@/lib/kickData';
 export async function GET(req: Request) {
   const channel = new URL(req.url).searchParams.get('channel')?.trim().toLowerCase();
@@ -9,6 +10,10 @@ export async function GET(req: Request) {
     if (!Number.isSafeInteger(id) || id <= 0 || (info.slug && info.slug.toLowerCase() !== channel))
       throw Error('channel');
     const data = await kickData(id + '/messages', 3);
+    if(new URL(req.url).searchParams.get('pin')==='1'){
+      const pin=parsePin(data.pinned_message);
+      return Response.json({success:true,messages:[],pin:pin?{id:pin.id,content:pin.content,sender:{username:pin.username}}:pin});
+    }
     const rows = data.messages;
     if (!Array.isArray(rows)) throw Error();
     const messages = rows.slice(0, 50).map((m) => ({
