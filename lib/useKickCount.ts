@@ -14,8 +14,9 @@ export function useKickCount(
     async function update() {
       let count = null;
       try {
-        const res = await fetch('/api/kick?channel=' + encodeURIComponent(channel), {
-          signal: AbortSignal.timeout(9000),
+        const endpoint = field === 'subscribers_count' ? '/api/kick-subs' : '/api/kick';
+        const res = await fetch(endpoint + '?channel=' + encodeURIComponent(channel), {
+          signal: AbortSignal.timeout(15000),
         });
         if (res.ok) count = (await res.json())[field];
       } catch {}
