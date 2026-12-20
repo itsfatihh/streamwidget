@@ -196,7 +196,8 @@ export default function BuilderPage() {
 
           {/* Form Alanları */}
           <div className="flex flex-col gap-4">
-            {widget.fields.map((field) => (
+            {widget.fields.filter(field => slug !== 'chat-overlay' || formValues.auto_hide === 'true' ||
+              !['duration', 'exit'].includes(field.name)).map((field) => (
               <div key={field.name} className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
                   <label
@@ -332,7 +333,7 @@ export default function BuilderPage() {
             )}
             {slug === 'sub-goal' && <SubGoalWidget searchParams={{ ...formValues, preview: '1' }} />}
             {slug === 'goal-bar' && <GoalBarWidget searchParams={{ ...formValues, preview: '1' }} />}
-            {slug === 'chat-overlay' && <ChatOverlayWidget searchParams={{ ...formValues, preview: '1' }} />}
+            {slug === 'chat-overlay' && <ChatOverlayWidget searchParams={{ ...formValues, uiLang: lang, preview: '1' }} />}
             {slug === 'sub-counter' && <SubCounterWidget searchParams={{ ...formValues, preview: '1' }} />}
             {slug === 'qr-tip' && <QrTipWidget searchParams={{ ...formValues, preview: '1' }} />}
           </div>
