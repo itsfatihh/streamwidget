@@ -45,6 +45,17 @@ export async function GET(req: Request) {
       const row = data.find(item => item?.slug?.toLowerCase() === channel);
       if (!row) return fail('channel_not_found', 404);
       const count = row.active_subscribers_count;
+      if (new URL(req.url).searchParams.get('metrics') === '1') {
+        const stream = row.stream;
+        const live = stream?.is_live === true;
+        const viewers = stream?.viewer_count;
+        return Response.json({
+          live,
+          viewers: live && Number.isSafeInteger(viewers) && viewers >= 0 ? viewers : null,
+          start: live && typeof stream.start_time === 'string' ? stream.start_time : null,
+          subs: Number.isSafeInteger(count) && count >= 0 ? count : null,
+        }, { headers: { 'Cache-Control': 'public, max-age=0, s-maxage=20' } });
+      }
       if (!Number.isSafeInteger(count) || count < 0) return fail('count_unavailable', 200);
       return Response.json({ subscribers_count: count }, {
         headers: { 'Cache-Control': 'public, max-age=0, s-maxage=25' },

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { panels, metrics, isStats } from '@/lib/streamStats';
 import { WIDGETS_LIST } from '@/lib/widgets';
 import { LangCode, UI_TEXTS, previewLocale } from '@/lib/i18n';
 import HeaderControls from '@/components/HeaderControls';
@@ -46,6 +47,12 @@ function Demo({id,lang}:{id:string;lang:LangCode}) {
     <path d="M10 100 114 0M51 100 157 0M5 10 175 100M87 0 200 67M0 27 134 98M164 100 198 61" stroke="#547177" strokeWidth="3" fill="none"/>
     <path d="M26 85 61 50 93 66 124 36" stroke="#53fc18" fill="none" strokeWidth="4" strokeLinejoin="round"/><circle cx="124" cy="36" r="16" fill="#53fc1844"/><circle cx="124" cy="36" r="7" fill="#53fc18" stroke="white" strokeWidth="3"/></svg>;
   if(id==='qr-tip') return <div className="rounded-xl bg-white p-2"><QRCodeSVG size={78} value="https://www.streamwidget.live/" /></div>;
+  if(isStats(id)){
+    const demo={viewers:number.format(864),uptime:'01:24:36',subs:'109',peak:number.format(1025),average:'742'};
+    return <div className="sw-chip flex gap-3 text-center max-w-full" style={{borderTop:'2px solid #53fc18'}}>
+      {panels[id].map(k=><div key={k}><div className="text-[10px] text-slate-300">{metrics[k][lang]}</div><b className={panels[id].length===1?'text-3xl':'text-lg'}>{demo[k]}</b></div>)}
+    </div>;
+  }
   if(id==='sub-counter') return <div className="sw-chip text-xl font-black"><span className="text-yellow-300">★</span> {number.format(1284)} <span className="text-xs tracking-widest">{d.subs.toLocaleUpperCase(d.locale)}</span></div>;
   const sub=id==='sub-goal', goal=id==='goal-bar';
   return <div className="sw-chip w-[78%] max-w-64 text-xs font-bold"><div className="flex justify-between gap-2 flex-wrap mb-3"><span>{sub?'★ '+d.subs:goal?d.goal:'♥ '+d.followers}</span><span>{sub?'42 / 50':goal?d.money:'860 / '+number.format(1000)}</span></div>
@@ -71,7 +78,7 @@ export default function HomePage() {
 
   const [filter,setFilter]=useState('all');
   const tr=lang==='tr';
-  const group=(id:string)=>['mini-map','irl-hud'].includes(id)?'IRL':id==='chat-overlay'?'Chat':id==='qr-tip'?'QR':'Goals';
+  const group=(id:string)=>isStats(id)?'Stats':['mini-map','irl-hud'].includes(id)?'IRL':id==='chat-overlay'?'Chat':id==='qr-tip'?'QR':'Goals';
   const list=WIDGETS_LIST.filter(w=>filter==='all'||group(w.id)===filter);
   return (
     <div className="sw-home min-h-screen">
@@ -109,11 +116,11 @@ export default function HomePage() {
         </section>
         <div className="flex flex-wrap gap-4 justify-between items-center mt-9 mb-5">
           <h2 className="text-2xl font-bold tracking-tight">{tr?'Widget kütüphanesi':'Widgets'} <span className="text-sm font-mono align-middle opacity-60">({list.length})</span></h2>
-          <div className="flex gap-1">{['all','Chat','IRL','Goals','QR'].map(key=><button key={key} className="sw-tab" aria-pressed={key===filter} onClick={()=>setFilter(key)}>{key==='all'?({tr:'Tümü',en:'All',de:'Alle',es:'Todos',fr:'Tous',pt:'Todos',ru:'Все'})[lang]:tr&&key==='Goals'?'Hedefler':tr&&key==='Chat'?'Sohbet':key}</button>)}</div>
+          <div className="flex flex-wrap gap-1">{['all','Stats','Chat','IRL','Goals','QR'].map(key=><button key={key} className="sw-tab" aria-pressed={key===filter} onClick={()=>setFilter(key)}>{key==='all'?({tr:'Tümü',en:'All',de:'Alle',es:'Todos',fr:'Tous',pt:'Todos',ru:'Все'})[lang]:key==='Stats'?(tr?'İstatistik':'Stats'):tr&&key==='Goals'?'Hedefler':tr&&key==='Chat'?'Sohbet':key}</button>)}</div>
         </div>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {list.map(w=><Link className="sw-card border rounded-2xl overflow-hidden flex flex-col" href={'/builder/'+w.id} key={w.id}>
-            <div aria-hidden="true" className="sw-demo flex items-center justify-center h-40" style={{'--glow':({'Chat':'#56347b77','IRL':'#11695969','Goals':'#27609955','QR':'#88622955'} as Record<string,string>)[group(w.id)]} as React.CSSProperties}><Demo id={w.id} lang={lang}/></div>
+            <div aria-hidden="true" className="sw-demo flex items-center justify-center h-40" style={{'--glow':({'Stats':'#14785970','Chat':'#56347b77','IRL':'#11695969','Goals':'#27609955','QR':'#88622955'} as Record<string,string>)[group(w.id)]} as React.CSSProperties}><Demo id={w.id} lang={lang}/></div>
             <div className="p-5 flex flex-col flex-1">
               <h3 className="text-lg tracking-tight font-bold">{w.name[lang]||w.name.en}</h3>
               <p className="mt-2 mb-5 text-sm leading-relaxed" style={{color:'var(--text-muted)'}}>{w.description[lang]||w.description.en}</p>

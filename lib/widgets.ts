@@ -1,3 +1,4 @@
+import { statsWidgets } from './streamStats';
 import { subGoalWidget } from "./widgets_config/subGoal";
 import { subCounterWidget } from "./widgets_config/subCounter";
 import { goalBarWidget } from "./widgets_config/goalBar";
@@ -300,6 +301,7 @@ export const WIDGETS_LIST: WidgetDef[] = [
       }
     ]
   },
+  ...statsWidgets,
   subGoalWidget, subCounterWidget, goalBarWidget,
   {
     id: "qr-tip",

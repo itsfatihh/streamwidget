@@ -1,3 +1,5 @@
+import StreamStats from '@/components/widgets/StreamStats';
+import { isStats } from '@/lib/streamStats';
 import React from 'react';
 import { notFound } from 'next/navigation';
 import IrlHudWidget from '@/components/widgets/IrlHud';
@@ -28,6 +30,7 @@ export default async function WidgetRenderPage({
     }
   }
 
+  if (isStats(slug)) return <div className="obs-overlay h-screen w-full"><StreamStats slug={slug} params={parsedParams}/></div>;
   if (slug === 'irl-hud') return <IrlHudWidget searchParams={parsedParams} />;
   if (slug === 'mini-map') return <MiniMapWidget searchParams={parsedParams} />;
   if (slug === 'follower-goal') return <FollowerGoalWidget searchParams={parsedParams} />;
