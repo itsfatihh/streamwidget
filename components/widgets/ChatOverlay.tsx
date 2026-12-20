@@ -51,6 +51,30 @@ function badgeImages(sender: { identity?: { badges?: Badge[]; badges_v2?: Badge[
     });
 }
 
+const skins: Record<string, React.CSSProperties> = {
+  dark: { background: 'rgba(11,14,20,.90)', borderColor: '#ffffff1a' },
+  light: { background: 'rgba(255,255,255,.92)', color: '#0f172a', borderColor: '#0001' },
+  neon: { background: '#071a16ed', borderColor: '#51fa9b', boxShadow: 'inset 0 0 16px #20ff9026', borderRadius: 6 },
+  aurora: { background: 'linear-gradient(112deg,#302174ed,#143958ec 65%,#095654e6)', borderColor: '#a5f3fc66', borderRadius: '20px 20px 20px 4px' },
+  sunset: { background: 'linear-gradient(105deg,#56153bef,#942d3bf2 65%,#aa481ef0)', borderLeft: '4px solid #ffc480', borderRadius: '3px 14px 14px 3px' },
+  arcade: { background: '#1e1038f5', border: '2px solid #f472d0', boxShadow: 'inset -4px -4px #693296', borderRadius: 0, fontFamily: 'monospace' },
+  glass: { background: 'linear-gradient(135deg,#dbeafe44,#17255466)', borderColor: '#fff6', textShadow: '0 1px 3px #000', backdropFilter: 'blur(14px)' },
+  minimal: { background: 'transparent', border: 0, boxShadow: 'none', padding: '2px 4px', textShadow: '0 1px 3px #000, 0 0 5px #000' },
+};
+
+const moves = new Map([
+  ['left', 'translateX(-105%)'], ['right', 'translateX(105%)'],
+  ['top', 'translateY(-110%)'], ['bottom', 'translateY(110%)'],
+  ['zoom', 'scale(.65)'], ['fade', 'none'],
+]);
+const motionCSS = Array.from(moves, ([name, transform]) =>
+  `@keyframes sw-in-${name}{from{opacity:0;transform:${transform}}to{opacity:1;transform:none}}
+   @keyframes sw-out-${name}{from{opacity:1;transform:none}to{opacity:0;transform:${transform}}}`
+).join('\n') + '@keyframes sw-out-none{to{opacity:0}}';
+function motion(value: string) {
+  return moves.has(value) || value === 'none' ? value : 'fade';
+}
+
 export default function ChatOverlayWidget({ searchParams }: { searchParams: Record<string, any> }) {
   const channel = kickSlug(searchParams.channel ?? 'itsfatih');
   const theme = searchParams?.theme || 'dark';
@@ -96,18 +120,43 @@ export default function ChatOverlayWidget({ searchParams }: { searchParams: Reco
     const box = chatBottomRef.current?.parentElement;
     if (box) box.scrollTop = box.scrollHeight;
   }, [messages]);
-  const isLight = theme === 'light';
+  const skin = Object.prototype.hasOwnProperty.call(skins, theme) ? skins[theme] : skins.dark;
+  const enter = motion(searchParams.enter);
+  const exit = motion(searchParams.exit);
+  const seconds = Math.max(1, Math.min(600, Number(searchParams.duration) || 15));
+  const auto = searchParams.auto_hide === 'true';
+  const animation = [
+    enter === 'none' ? '' : `sw-in-${enter} 360ms cubic-bezier(.2,.8,.25,1) backwards`,
+    auto ? `sw-out-${exit} ${exit === 'none' ? 1 : 320}ms ease-in ${seconds}s forwards` : '',
+  ].filter(Boolean).join(', ') || 'none';
   return (
     <div
       className="w-full h-full flex flex-col justify-end p-4 overflow-hidden bg-transparent select-none font-sans"
       style={{ fontSize: `${fontSize}px` }}
     >
-      {searchParams.preview && <span className="shrink-0 mb-2 text-xs text-emerald-400">{statusText}</span>}
-      <div className="flex min-h-0 flex-col gap-2 overflow-y-auto no-scrollbar">
+      <style>{motionCSS}</style>
+      {searchParams.preview && (
+        <div className="shrink-0 mb-2 flex items-center justify-between gap-2 text-xs">
+          <span className="text-emerald-500">{statusText}</span>
+          <button type="button" className="shrink-0 rounded-lg bg-emerald-400 px-3 py-1.5 font-bold text-slate-950 hover:bg-emerald-300"
+            onClick={() => {
+              const sample = { id: crypto.randomUUID(), sender: { username: 'StreamWidget', identity: { color: '#42d8fa', badges: [{ type: 'verified' }] } }, content: '👋 GG!' };
+              setMessages(prev => [...prev.slice(-49), sample]);
+            }}>
+            {searchParams.uiLang === 'tr' ? '+ Test mesajı' : '+ Test message'}
+          </button>
+        </div>
+      )}
+      <div className="flex min-h-0 flex-col gap-2 overflow-x-hidden overflow-y-auto no-scrollbar">
         {messages.map((msg, index) => (
           <div
-            key={msg.id || index}
-            className={`flex shrink-0 flex-wrap items-center gap-1.5 px-3 py-1.5 rounded-xl border backdrop-blur-md shadow-md animate-[fadeIn_0.2s_ease-out] ${isLight ? 'bg-white/90 border-black/5 text-slate-900 shadow-slate-200/50' : 'bg-[#0b0e14]/90 border-white/10 text-white shadow-black/40'}`}
+            key={JSON.stringify([msg.id || index, theme, enter, exit, auto, seconds])}
+            style={{ ...skin, animation }}
+            onAnimationEnd={event => {
+              if (auto && event.target === event.currentTarget && event.animationName === 'sw-out-' + exit)
+                setMessages(prev => prev.filter(item => item.id !== msg.id));
+            }}
+            className="flex shrink-0 flex-wrap items-center gap-1.5 px-3 py-1.5 rounded-xl border border-white/10 shadow-md text-white"
           >
             {showBadges && badgeImages(msg.sender).map(({ src, fallback, label }, i) => (
               <img
@@ -126,7 +175,7 @@ export default function ChatOverlayWidget({ searchParams }: { searchParams: Reco
             ))}
             <span
               className="font-black flex-shrink-0"
-              style={{ color: msg.sender?.identity?.color || '#00e701' }}
+              style={{ color: msg.sender?.identity?.color || '#00e701', textShadow: theme === 'light' ? '0 1px 2px #0009' : undefined }}
             >
               {msg.sender?.username}:
             </span>
