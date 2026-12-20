@@ -17,7 +17,11 @@ export async function GET(req: Request) {
       createdAt: Date.parse(m.created_at),
       sender: {
         username: m.sender?.username,
-        identity: { color: m.sender?.identity?.color, badges: m.sender?.identity?.badges },
+        identity: {
+          color: m.sender?.identity?.color,
+          badges: m.sender?.identity?.badges,
+          badges_v2: m.sender?.identity?.badges_v2 ?? m.sender?.badges_v2,
+        },
       },
     }));
     return Response.json({ success: true, messages });
