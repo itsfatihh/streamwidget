@@ -107,7 +107,7 @@ export default function HomePage() {
         .sw-tab{color:var(--text-muted);font-size:13px;font-weight:650;border-radius:9px;padding:8px 14px}
         .sw-tab:hover{background:var(--bg-input)}
         .sw-tab[aria-pressed=true]{background:#53fc18;color:#0b160a}
-        @media(max-width:720px){.sw-art{inset:44% 0 0;mask-image:linear-gradient(transparent,black 35%)}.sw-hero{padding-bottom:176px}.sw-tab{padding:7px 10px}}
+        @media(max-width:720px){.sw-art{inset:44% 0 0;mask-image:linear-gradient(transparent,black 35%)}.sw-hero{padding-bottom:128px}.sw-tab{padding:7px 10px}}
       `}</style>
       <header className="border-b"><div className="sw-wrap h-[72px] flex items-center justify-between">
         <div className="flex items-center gap-2 font-black text-base sm:text-xl tracking-tight">
@@ -119,13 +119,11 @@ export default function HomePage() {
         <section className="sw-hero relative overflow-hidden rounded-3xl text-white px-6 py-7 md:px-12 md:py-11">
           <div className="sw-art"><Landscape/></div>
           <div className="flex items-center gap-2 text-[11px] font-bold tracking-[.18em] text-[#adff91]"><span className="w-6 h-0.5 bg-[#53fc18]"/> KICK　/　OBS　/　STREAMLABS</div>
-          <h1 className="mt-4 text-4xl md:text-5xl lg:text-[54px] font-black tracking-[-.05em] leading-[1.04] max-w-lg">{tr?<>Yayınını <span className="text-[#53fc18]">tasarla.</span></>:lang==='en'?<>Design your <span className="text-[#53fc18]">stream.</span></>:t.heroTitle}</h1>
-          <p className="mt-4 max-w-md text-sm md:text-base leading-relaxed text-[#c1d0d0]">{tr?'Widget seç, canlı önizlemede düzenle ve bağlantıyı OBS’ye ekle.':lang==='en'?'Choose a widget, customize it in the live preview, then paste the link into OBS.':t.heroSubtitle}</p>
           <Link href="/builder/chat-overlay" className="inline-flex items-center gap-5 mt-6 bg-[#53fc18] hover:bg-[#8aff5e] text-[#0b1708] px-5 py-3 rounded-xl text-sm font-bold">{tr?'Sohbeti özelleştir':lang==='en'?'Customize chat':t.customize+' · Chat'} <span>→</span></Link>
           <div aria-hidden="true" className="absolute right-[5%] bottom-[10%] rotate-[-3deg] sm:scale-110"><Demo id="chat-overlay" lang={lang}/></div>
         </section>
-        <div className="flex flex-wrap gap-4 justify-between items-center mt-9 mb-5">
-          <h2 className="text-2xl font-bold tracking-tight">{tr?'Widget kütüphanesi':'Widgets'} <span className="text-sm font-mono align-middle opacity-60">({list.length})</span></h2>
+        <div className="flex flex-wrap gap-4 justify-between items-center mt-6 mb-5">
+          <h1 className="text-2xl font-bold tracking-tight">{tr?'Widget kütüphanesi':'Widgets'} <span className="text-sm font-mono align-middle opacity-60">({list.length})</span></h1>
           <div className="flex flex-wrap gap-1">{['all','Tools','Stats','Chat','IRL','Goals','QR'].map(key=><button key={key} className="sw-tab" aria-pressed={key===filter} onClick={()=>setFilter(key)}>{key==='all'?({tr:'Tümü',en:'All',de:'Alle',es:'Todos',fr:'Tous',pt:'Todos',ru:'Все'})[lang]:key==='Tools'?({tr:'Araçlar',en:'Tools',de:'Tools',es:'Herramientas',fr:'Outils',pt:'Ferramentas',ru:'Инструменты'})[lang]:key==='Stats'?(tr?'İstatistik':'Stats'):tr&&key==='Goals'?'Hedefler':tr&&key==='Chat'?'Sohbet':key}</button>)}</div>
         </div>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
