@@ -12,31 +12,6 @@ import HeaderControls from '@/components/HeaderControls';
 
 import { QRCodeSVG } from 'qrcode.react';
 
-function Landscape() {
-  return <svg aria-hidden="true" viewBox="0 0 720 340" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 w-full h-full">
-    <defs>
-      <radialGradient id="sky" cx=".62" cy=".55" r=".65">
-        <stop stopColor="#d7ff89"/><stop offset=".38" stopColor="#46ac87"/><stop offset="1" stopColor="#12242d"/>
-      </radialGradient>
-      <path id="pine" d="M0 0 -4 13 -2 12 -7 23 -4 22 -10 34 -2 32 -2 39 2 39 2 32 10 34 4 22 7 23 2 12 4 13Z"/>
-    </defs>
-    <rect width="720" height="340" fill="url(#sky)"/>
-    {Array.from({length:60},(_,i)=><circle key={i} cx={(i*137)%720} cy={8+(i*47)%120} r={i%4===0?1:.55} fill="white" opacity=".55"/>)}
-    <circle cx="448" cy="134" r="68" fill="#eaffbe" opacity=".12"/>
-    <circle cx="448" cy="134" r="53" fill="#efffcc"/>
-    <path fill="#408878" d="M0 155 140 86 237 155 282 130 317 146 351 112 364 125 379 121 434 172 493 139 526 148 614 61 720 112V340H0Z"/>
-    <path fill="#20595a" d="M0 90 140 135 216 85 310 169 339 160 426 213 518 175 555 129 578 134 648 75 720 139V340H0Z"/>
-    <path fill="#113c40" d="M0 100 180 145 300 202 365 211 468 259 584 197 660 185 720 141V340H0Z"/>
-    {[0,1,2].map(j=><g key={j} fill={['#10373a','#0b252c','#07181c'][j]}>
-      {Array.from({length:135},(_,i)=>{
-        const x=i*5.6, y=263+j*40-Math.abs(x-440)*.37+Math.sin(x*.038+j)*9;
-        const scale=.5+j*.48+((i*37)%17)*.055;
-        return <g key={i} transform={`translate(${x} ${y})`}><rect width="7" height="300"/><use href="#pine" transform={`scale(${scale}) translate(0 -31)`}/></g>
-      })}
-    </g>)}
-  </svg>
-}
-
 function Demo({id,lang}:{id:string;lang:LangCode}) {
   const d = previewLocale(lang);
   const number = new Intl.NumberFormat(d.locale);
@@ -97,8 +72,6 @@ export default function HomePage() {
         .dark .sw-home{--bg-main:#0b0e10;--bg-card:#15191c;--bg-input:#1e2427;--text-main:#f5f8f6;--text-muted:#a1abae;--border-color:#292f32;--accent:#53fc18}
         .sw-home header,.sw-card{background:var(--bg-card);border-color:var(--border-color)}
         .sw-wrap{width:min(1180px,92%);margin:auto}
-        .sw-hero{background:#0b191b;border:1px solid #ffffff20;isolation:isolate}
-        .sw-art{position:absolute;inset:0 0 0 36%;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 42%)}
         .sw-chip{background:#0b1014eb;border:1px solid #ffffff26;color:white;border-radius:12px;padding:10px 15px;box-shadow:0 8px 18px #0003}
         .sw-card{transition:transform .2s,border-color .2s}
         .sw-card:hover,.sw-card:focus-visible{transform:translateY(-3px);border-color:var(--accent)}
@@ -107,7 +80,7 @@ export default function HomePage() {
         .sw-tab{color:var(--text-muted);font-size:13px;font-weight:650;border-radius:9px;padding:8px 14px}
         .sw-tab:hover{background:var(--bg-input)}
         .sw-tab[aria-pressed=true]{background:#53fc18;color:#0b160a}
-        @media(max-width:720px){.sw-art{inset:44% 0 0;mask-image:linear-gradient(transparent,black 35%)}.sw-hero{padding-bottom:128px}.sw-tab{padding:7px 10px}}
+        @media(max-width:720px){.sw-tab{padding:7px 10px}}
       `}</style>
       <header className="border-b"><div className="sw-wrap h-[72px] flex items-center justify-between">
         <div className="flex items-center gap-2 font-black text-base sm:text-xl tracking-tight">
@@ -116,13 +89,7 @@ export default function HomePage() {
         </div><HeaderControls lang={lang} onLangChange={setLang}/>
       </div></header>
       <main className="sw-wrap pt-6 pb-16">
-        <section className="sw-hero relative overflow-hidden rounded-3xl text-white px-6 py-7 md:px-12 md:py-11">
-          <div className="sw-art"><Landscape/></div>
-          <div className="flex items-center gap-2 text-[11px] font-bold tracking-[.18em] text-[#adff91]"><span className="w-6 h-0.5 bg-[#53fc18]"/> KICK　/　OBS　/　STREAMLABS</div>
-          <Link href="/builder/chat-overlay" className="inline-flex items-center gap-5 mt-6 bg-[#53fc18] hover:bg-[#8aff5e] text-[#0b1708] px-5 py-3 rounded-xl text-sm font-bold">{tr?'Sohbeti özelleştir':lang==='en'?'Customize chat':t.customize+' · Chat'} <span>→</span></Link>
-          <div aria-hidden="true" className="absolute right-[5%] bottom-[10%] rotate-[-3deg] sm:scale-110"><Demo id="chat-overlay" lang={lang}/></div>
-        </section>
-        <div className="flex flex-wrap gap-4 justify-between items-center mt-6 mb-5">
+        <div className="flex flex-wrap gap-4 justify-between items-center mb-5">
           <h1 className="text-2xl font-bold tracking-tight">{tr?'Widget kütüphanesi':'Widgets'} <span className="text-sm font-mono align-middle opacity-60">({list.length})</span></h1>
           <div className="flex flex-wrap gap-1">{['all','Tools','Stats','Chat','IRL','Goals','QR'].map(key=><button key={key} className="sw-tab" aria-pressed={key===filter} onClick={()=>setFilter(key)}>{key==='all'?({tr:'Tümü',en:'All',de:'Alle',es:'Todos',fr:'Tous',pt:'Todos',ru:'Все'})[lang]:key==='Tools'?({tr:'Araçlar',en:'Tools',de:'Tools',es:'Herramientas',fr:'Outils',pt:'Ferramentas',ru:'Инструменты'})[lang]:key==='Stats'?(tr?'İstatistik':'Stats'):tr&&key==='Goals'?'Hedefler':tr&&key==='Chat'?'Sohbet':key}</button>)}</div>
         </div>
