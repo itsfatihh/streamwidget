@@ -8,7 +8,7 @@ export type Message = {
   sender: { username: string; identity?: { color?: string; badges?: { type: string; text?: string }[] } };
 };
 
-export function useKickChat(input: string, receive: (message: Message) => void, historySize = 0, onPin?: (pin: ReturnType<typeof parsePin>, sound:boolean)=>void) {
+export function useKickChat(input: string, receive: (message: Message) => void, historySize = 0, onPin?: (pin: ReturnType<typeof parsePin>, sound:boolean)=>void, liveOnly=false) {
   const channel = kickSlug(input);
   const pinHandler=useRef(onPin);
   const pins=!!onPin;
@@ -117,7 +117,7 @@ export function useKickChat(input: string, receive: (message: Message) => void, 
         }
       }
     }
-    if (pins || historySize > 0) void connect();
+    if (liveOnly || pins || historySize > 0) void connect();
     function deliver(message: Message, display: boolean) {
       if (
         !active ||
@@ -183,6 +183,6 @@ export function useKickChat(input: string, receive: (message: Message) => void, 
       abort.abort();
       clearTimeout(timer);
     };
-  }, [channel, historySize,pins]);
+  }, [channel, historySize,pins,liveOnly]);
   return channel ? status : 'Geçerli bir Kick kanal adı gir.';
 }

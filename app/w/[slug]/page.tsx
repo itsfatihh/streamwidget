@@ -1,5 +1,6 @@
+import LiveWidget from '@/components/widgets/LiveWidget';
 import StreamStats from '@/components/widgets/StreamStats';
-import {isExtra} from '@/lib/extras';
+import {isExtra,isLiveWidget} from '@/lib/extras';
 import Extra from '@/components/widgets/Extra';
 import { isStats } from '@/lib/streamStats';
 import React from 'react';
@@ -33,6 +34,7 @@ export default async function WidgetRenderPage({
     }
   }
 
+  if(isLiveWidget(slug)) return <div className="obs-overlay h-screen w-full"><LiveWidget slug={slug} p={parsedParams}/></div>;
   if (isExtra(slug)) return <div className="obs-overlay h-screen w-full"><Extra slug={slug} p={parsedParams}/></div>;
   if (isStats(slug)) return <div className="obs-overlay h-screen w-full"><StreamStats slug={slug} params={parsedParams}/></div>;
   if (slug === 'irl-hud') return <IrlHudWidget searchParams={parsedParams} />;

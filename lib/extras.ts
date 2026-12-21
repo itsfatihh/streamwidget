@@ -35,3 +35,25 @@ export const extras=[
     [...socials.map(x=>field(x.toLowerCase(),x)),field('interval','Geçiş süresi|Interval|Intervall|Intervalo|Intervalle|Intervalo|Интервал','5',[3,5,8,10,15,30].map(n=>[String(n),n+' s']))])
 ];
 export const isExtra=(slug:string)=>extras.some(w=>w.id===slug);
+
+export const gpsWidgets=['speedometer','distance-tracker'];
+export const usesGps=(id:string)=>id==='mini-map'||gpsWidgets.includes(id);
+export const sampleNews=words('Yayına hoş geldin!|Welcome to the stream!|Willkommen im Stream!|¡Bienvenidos al directo!|Bienvenue sur le live !|Boas-vindas à live!|Добро пожаловать на стрим!');
+export const gpsHelp=words('QR kodu telefonunda aç ve GPS takibini başlat. Konumun sunucuya gönderilir. Bağlantıyı gizli tut. Mesafe her başlatmada sıfırlanır.|Scan on your phone and start GPS. Location is sent to the server. Keep the link private. Distance resets on each start.|QR-Code scannen und GPS starten. Standort wird gesendet. Link geheim halten. Strecke zählt ab Start.|Escanea e inicia GPS. Se envía tu ubicación. Enlace privado. Distancia desde el inicio.|Scanne et démarre le GPS. Position transmise au serveur. Lien privé. Distance depuis le départ.|Leia o QR e inicie o GPS. Localização enviada ao servidor. Link privado. Distância desde o início.|Отсканируйте код и включите GPS. Координаты передаются серверу. Ссылка личная. Расстояние от старта.');
+const unit=(a:string,b:string)=>field('unit','Birim|Unit|Einheit|Unidad|Unité|Unidade|Единица',a,[[a],[b]]);
+const pace=field('pace','Hız|Speed|Tempo|Velocidad|Vitesse|Velocidade|Скорость','1',[['0.6','0.6×'],['1','1×'],['1.6','1.6×']]);
+export const liveWidgets:WidgetDef[]=[
+ {...make('emote-rain','Emote Yağmuru|Emote Rain|Emote-Regen|Lluvia de emotes|Pluie d’emotes|Chuva de emotes|Дождь эмоций',
+ 'Kick sohbetindeki emote ve emojiler ekrana yağsın.|Make Kick chat emotes and emoji rain down.|Emotes aus dem Kick-Chat regnen lassen.|Lluvia de emojis del chat de Kick.|Une pluie d’emotes du chat Kick.|Chuva de emojis do chat Kick.|Эмодзи из чата Kick падают сверху.',[]),category:'CHAT',fields:[
+ field('channel','Kick kanalı|Kick channel|Kick-Kanal|Canal de Kick|Chaîne Kick|Canal Kick|Канал Kick'),pace,
+ field('size','Boyut|Size|Größe|Tamaño|Taille|Tamanho|Размер','54',[['32','32 px'],['54','54 px'],['84','84 px']])]},
+ {...make('speedometer','Hız Göstergesi|Speedometer|Tacho|Velocímetro|Compteur de vitesse|Velocímetro|Спидометр',
+ 'Telefon GPS’iyle anlık hızını göster.|Live speed from your phone GPS.|Live-Tempo per Handy-GPS.|Velocidad por GPS móvil.|Vitesse GPS du téléphone.|Velocidade pelo GPS do celular.|Скорость по GPS телефона.',[unit('km/h','mph')]),category:'IRL'},
+ {...make('distance-tracker','Mesafe Takibi|Distance Tracker|Streckenzähler|Distancia|Distance parcourue|Distância percorrida|Пройденный путь',
+ 'GPS takibi başladığından beri gidilen mesafe.|Distance since GPS tracking started.|Strecke seit GPS-Start.|Distancia desde el inicio del GPS.|Distance depuis le début du suivi GPS.|Distância desde o início do GPS.|Расстояние с запуска GPS.',[unit('km','mi')]),category:'IRL'},
+ make('news-ticker','Kayan Duyuru|News Ticker|Lauftext|Texto deslizante|Bandeau défilant|Texto rolante|Бегущая строка',
+ 'Duyurularını kayan bir şeritte göster.|Scroll announcements across your stream.|Ankündigungen als Lauftext.|Anuncios en movimiento.|Fais défiler tes annonces.|Avisos em movimento.|Показывайте объявления бегущей строкой.',[
+ field('news','Duyurular ( / ile ayır)|Announcements (/)|Ankündigungen (/)|Avisos (/)|Annonces (/)|Avisos (/)|Объявления (/)'),pace,
+ field('direction','Yön|Direction|Richtung|Dirección|Sens|Direção|Направление','left',[['left','←'],['right','→']])])
+];
+export const isLiveWidget=(id:string)=>liveWidgets.some(w=>w.id===id);

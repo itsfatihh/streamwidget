@@ -1,8 +1,9 @@
 'use client';
+import LiveWidget from '@/components/widgets/LiveWidget';
 import StreamMark from '@/components/StreamMark';
 import { previewLocale } from '@/lib/i18n';
 import StreamStats from '@/components/widgets/StreamStats';
-import {isExtra} from '@/lib/extras';
+import {isExtra,isLiveWidget,usesGps,gpsHelp} from '@/lib/extras';
 import Extra from '@/components/widgets/Extra';
 import { isStats } from '@/lib/streamStats';
 import { kickSlug } from '@/lib/kickChannel';
@@ -69,7 +70,7 @@ export default function BuilderPage() {
         initial[f.name] = f.defaultValue;
       });
 
-      if (slug === 'mini-map') {
+      if (usesGps(slug)) {
         initial.session = sessionStorage.getItem('gps-session') || crypto.randomUUID();
         sessionStorage.setItem('gps-session', initial.session);
       }
@@ -100,7 +101,7 @@ export default function BuilderPage() {
 
   const chatSlug = slug === 'chat-overlay' ? kickSlug(formValues.channel || '') : '';
   const nativeChat = chatSlug ? 'https://kick.com/popout/' + chatSlug + '/chat' : '';
-  const queryParams = new URLSearchParams((isStats(slug)||isExtra(slug)||slug==='pinned-message')?{...formValues,lang}:formValues).toString();
+  const queryParams = new URLSearchParams((isLiveWidget(slug)||isStats(slug)||isExtra(slug)||slug==='pinned-message')?{...formValues,lang}:formValues).toString();
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://www.streamwidget.live';
   const obsUrl = `${baseUrl}/w/${slug}?${queryParams}`;
 
@@ -296,6 +297,7 @@ export default function BuilderPage() {
             {slug === 'goal-bar' && <GoalBarWidget searchParams={{ ...formValues, preview: '1' }} />}
             {slug === 'pinned-message' && <PinWidget p={{...formValues,lang}} preview/>}
             {slug === 'chat-overlay' && <ChatOverlayWidget searchParams={{ ...formValues, uiLang: lang, preview: '1' }} />}
+            {isLiveWidget(slug) && <LiveWidget slug={slug} p={{...formValues,lang}} preview/>}
             {isExtra(slug) && <Extra slug={slug} p={{...formValues,lang}} preview/>}
             {isStats(slug) && <StreamStats slug={slug} params={{...formValues,lang}} preview/>}
             {slug === 'sub-counter' && <SubCounterWidget searchParams={{ ...formValues, preview: '1' }} />}
@@ -335,12 +337,12 @@ export default function BuilderPage() {
             </div>
           </div>
           {/* IRL HUD Chat Komutları Kullanım Kılavuzu */}
-          {slug === 'mini-map' && formValues.session && (
+          {usesGps(slug) && formValues.session && (
             <div className="space-y-2 text-sm">
               <QRCodeSVG size={144} marginSize={4} value={baseUrl + '/gps?session=' + formValues.session} />
               <p>
-                Bu özel bağlantıyı telefonunda aç ve GPS takibini başlat. Bağlantıları paylaşma. Haritada
-                konumun yayında görünür ve harita için OpenStreetMap’e gönderilir.
+                {slug==='mini-map'?`Bu özel bağlantıyı telefonunda aç ve GPS takibini başlat. Bağlantıları paylaşma. Haritada
+                konumun yayında görünür ve harita için OpenStreetMap’e gönderilir.`:gpsHelp[lang]}
               </p>
               <a
                 className="block break-all underline text-emerald-500"

@@ -1,4 +1,4 @@
-type Fix = { lat: number; lng: number; speed: number; updatedAt: number };
+type Fix = { distance:number; lat: number; lng: number; speed: number; updatedAt: number };
 const shared = globalThis as typeof globalThis & { gpsFixes?: Map<string, Fix> };
 const local = (shared.gpsFixes ??= new Map<string, Fix>());
 const ttl = 20;
@@ -56,10 +56,10 @@ async function handle(req: Request) {
     if (req.method === 'DELETE') await storage(key, null);
     else {
       const body = await req.json().catch(() => null);
-      const { lat, lng, speed = 0 } = body || {};
-      if (![lat, lng, speed].every(Number.isFinite) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || speed < 0)
+      const { lat, lng, speed = 0, distance = 0 } = body || {};
+      if (![lat, lng, speed, distance].every(Number.isFinite) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || distance < 0 || speed < 0)
         return new Response(null, { status: 400 });
-      await storage(key, { lat, lng, speed, updatedAt: Date.now() });
+      await storage(key, { lat, lng, speed, distance, updatedAt: Date.now() });
     }
     return new Response(null, { status: 204 });
   } catch {

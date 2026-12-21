@@ -4,7 +4,8 @@ import StreamMark from '@/components/StreamMark';
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import {isExtra} from '@/lib/extras';
+import LiveWidget from '@/components/widgets/LiveWidget';
+import {isExtra,isLiveWidget,gpsWidgets} from '@/lib/extras';
 import { panels, metrics, isStats } from '@/lib/streamStats';
 import { WIDGETS_LIST } from '@/lib/widgets';
 import { LangCode, UI_TEXTS, previewLocale } from '@/lib/i18n';
@@ -15,6 +16,7 @@ import { QRCodeSVG } from 'qrcode.react';
 function Demo({id,lang}:{id:string;lang:LangCode}) {
   const d = previewLocale(lang);
   const number = new Intl.NumberFormat(d.locale);
+  if(isLiveWidget(id))return <div className="w-full h-full"><LiveWidget slug={id} p={{lang}} demo/></div>;
   if(isExtra(id)){
     if(id==='social-rotation')return <div className="sw-chip flex items-center gap-3"><SocialLogo network="Instagram"/><strong className="text-xl">@StreamWidget</strong></div>;
     const demo:Record<string,string>={'world-clock':d.city+' · 18:42',stopwatch:'01:32:18',countdown:'04:59'};
@@ -63,7 +65,7 @@ export default function HomePage() {
 
   const [filter,setFilter]=useState('all');
   const tr=lang==='tr';
-  const group=(id:string)=>isExtra(id)?'Tools':isStats(id)?'Stats':['mini-map','irl-hud'].includes(id)?'IRL':['chat-overlay','pinned-message'].includes(id)?'Chat':id==='qr-tip'?'QR':'Goals';
+  const group=(id:string)=>id==='news-ticker'||isExtra(id)?'Tools':isStats(id)?'Stats':[...gpsWidgets,'mini-map','irl-hud'].includes(id)?'IRL':['emote-rain','chat-overlay','pinned-message'].includes(id)?'Chat':id==='qr-tip'?'QR':'Goals';
   const list=WIDGETS_LIST.filter(w=>filter==='all'||group(w.id)===filter);
   return (
     <div className="sw-home min-h-screen">

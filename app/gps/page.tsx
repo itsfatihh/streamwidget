@@ -1,5 +1,6 @@
 'use client';
 
+import {tripMeter} from '@/lib/tripMeter';
 import { useState, useEffect, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 
@@ -13,13 +14,13 @@ function GpsTrackerContent() {
   const [gpsData, setGpsData] = useState<{
     lat: number;
     lng: number;
-    speed: number;
+    speed: number; distance:number;
     heading: number;
     accuracy: number;
   }>({
     lat: 0,
     lng: 0,
-    speed: 0,
+    speed: 0, distance:0,
     heading: 0,
     accuracy: 0,
   });
@@ -30,6 +31,7 @@ function GpsTrackerContent() {
     const headers = { 'x-gps-session': session, 'Content-Type': 'application/json' };
     let active = true;
     let sending = false;
+    const measure=tripMeter();
 
     let lock: WakeLockSentinel | undefined;
     navigator.wakeLock
@@ -51,11 +53,11 @@ function GpsTrackerContent() {
           }),
         );
         if (!active) return;
-        const { latitude: lat, longitude: lng, speed, heading, accuracy } = pos.coords;
+        const { latitude: lat, longitude: lng, heading, accuracy } = pos.coords;
         const point = {
           lat,
           lng,
-          speed: Math.max(0, Math.round((speed || 0) * 3.6)),
+          ...measure(pos),
           heading: Math.round(heading || 0),
           accuracy: Math.round(accuracy),
         };
@@ -92,7 +94,7 @@ function GpsTrackerContent() {
 
   const startTracking = () => {
     if (!navigator.geolocation || !/^[a-f0-9-]{36}$/.test(session)) {
-      setStatus('Mini Harita ayarlarından özel GPS bağlantısını açın');
+      setStatus('Widget ayarlarından özel GPS bağlantısını açın');
       return;
     }
     setStatus('Konum bekleniyor…');
@@ -129,11 +131,12 @@ function GpsTrackerContent() {
             disabled={isTracking}
             onChange={(e) => setSession(e.target.value)}
             className="w-full bg-black/60 border border-white/20 rounded-xl px-4 py-3 text-base font-bold text-white focus:outline-none focus:border-emerald-400 disabled:opacity-60"
-            placeholder="Mini Harita oturum kodu"
+            placeholder="GPS oturum kodu"
           />
         </div>
 
         <div className="grid grid-cols-2 gap-4">
+          <div className="col-span-2 text-center font-bold">Mesafe · {(gpsData.distance/1000).toFixed(2)} km</div>
           <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-4 text-center">
             <span className="text-[10px] font-bold text-white/40 uppercase">Anlık Hız</span>
             <div className="text-3xl font-black font-mono text-emerald-400 mt-1">{gpsData.speed}</div>
