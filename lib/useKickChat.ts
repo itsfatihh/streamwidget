@@ -23,9 +23,7 @@ export function useKickChat(input: string, receive: (message: Message) => void, 
     let active = true;
     setStatus('Bağlanıyor…');
     const abort = new AbortController();
-    let timer = setTimeout(poll, 400);
-    let failures = 0;
-    let polling = false;
+    let snapshot = 0;
     const seen = new Set<string>();
     const started = Date.now();
     let initial = true;
@@ -41,83 +39,56 @@ export function useKickChat(input: string, receive: (message: Message) => void, 
       lastPin=id;
     }
     let delivered = 0;
-    let socket: WebSocket | undefined;
-    let live = false;
-    let receivedLive = false;
-    let reconnect: ReturnType<typeof setTimeout> | undefined;
-    let watchdog: ReturnType<typeof setTimeout> | undefined;
-    let retries = 0;
-    function report() {
-      const mode = live ? 'Canlı sohbet bağlı' : 'Sohbet aralıklı kontrol ediliyor';
-      setStatus(mode + (delivered ? ' • ' + delivered + ' mesaj alındı' : ' • henüz mesaj yok'));
+    let current:EventSource|undefined;
+    let pending:EventSource|undefined;
+    let reconnect:ReturnType<typeof setTimeout>;
+    let retries=0;
+    let receivedLive=false;
+    function report(){
+      if(current)setStatus('Canlı sohbet bağlı • '+delivered+' mesaj alındı');
     }
-    function retry() {
-      if (!active) return;
-      live = false;
-      clearTimeout(watchdog);
-      setStatus('Canlı bağlantı kesildi. Yeniden deneniyor.');
-      reconnect = setTimeout(connect, Math.min(30000, 2000 * 2 ** retries++));
-      clearTimeout(timer);
-      timer = setTimeout(poll, 0);
-    }
-    async function connect() {
-      try {
-        const res = await fetch('/api/kick?channel=' + encodeURIComponent(channel), {
-          signal: AbortSignal.any([abort.signal, AbortSignal.timeout(9000)]),
-          cache: 'no-store',
-        });
-        if (!res.ok) throw Error();
-        const id = (await res.json()).chatroom_id;
-        if (!active) return;
-        if (!Number.isSafeInteger(id) || id <= 0) throw Error();
-        const room = 'chatrooms.' + id + '.v2';
-        const ws = new WebSocket('wss://ws-us2.pusher.com/app/32cbd69e4b950bf97679?protocol=7&client=js&version=8.4.0-rc2&flash=false');
-        socket = ws;
-        const arm = (ms: number) => {
-          clearTimeout(watchdog);
-          watchdog = setTimeout(() => ws.close(), ms);
-        };
-        arm(12000);
-        ws.onclose = retry;
-        ws.onerror = () => ws.close();
-        ws.onmessage = ({ data }) => {
-          if (!active || ws !== socket || ws.readyState !== WebSocket.OPEN) return;
-          try {
-            const frame = JSON.parse(data);
-            if (live) arm(150000);
-            if (frame.event === 'pusher:connection_established') {
-              ws.send(JSON.stringify({ event: 'pusher:subscribe', data: { channel: room } }));
-            } else if (frame.event === 'pusher:ping') {
-              ws.send(JSON.stringify({ event: 'pusher:pong', data: {} }));
-            } else if (frame.event === 'pusher:error') {
-              ws.close();
-            } else if (frame.channel === room) {
-              if (frame.event === 'pusher_internal:subscription_succeeded') {
-                live = true;
-                retries = 0;
-                arm(150000);
-                report();
-              } else if (pins && frame.event?.endsWith('PinnedMessageCreatedEvent')) {
-                updatePin(frame.data,true);
-              } else if (pins && frame.event?.endsWith('PinnedMessageDeletedEvent')) {
-                updatePin(null,true);
-              } else if (!pins && frame.event === 'App\\Events\\ChatMessageEvent') {
-                receivedLive = true;
-                deliver(typeof frame.data === 'string' ? JSON.parse(frame.data) : frame.data, true);
-                report();
-              }
-            }
-          } catch {
-            // Ignore malformed frames without stopping the stream.
-          }
-        };
-      } catch {
-        if (active) {
-          reconnect = setTimeout(connect, Math.min(30000, 3000 * 2 ** retries++));
+    const timers=new Set<()=>void>();
+    function connect(){
+      if(!active||pending)return;
+      const source=new EventSource('/api/kick-live?channel='+encodeURIComponent(channel)+(pins?'&pin=1':''));
+      pending=source;
+      let watchdog=setTimeout(fail,18000);
+      const cancel=()=>{clearTimeout(watchdog);source.close();timers.delete(cancel)};
+      timers.add(cancel);
+      function fail(){
+        cancel();
+        if(!active||(current!==source&&pending!==source))return;
+        if(pending===source)pending=undefined;
+        if(current===source)current=undefined;
+        if(!current)setStatus('Canlı bağlantı kesildi. Yeniden bağlanılıyor…');
+        if(!pending){
+          clearTimeout(reconnect);
+          reconnect=setTimeout(connect,Math.min(30000,650*2**retries++)+Math.random()*350);
         }
       }
+      source.onerror=fail;
+      source.onmessage=e=>{
+        if(!active||(current!==source&&pending!==source))return;
+        clearTimeout(watchdog);
+        watchdog=setTimeout(fail,28000);
+        const {type,data}=JSON.parse(e.data);
+        if(type==='closed')return fail();
+        if(type==='ready'){
+          const recovery=!current;
+          current?.close();
+          current=source;
+          pending=undefined;
+          retries=0;
+          report();
+          if(recovery)void history();
+        }else if(current===source){
+          if(type==='rotate')connect();
+          if(type==='message'){receivedLive=true;deliver(data,true);report();}
+          if(type==='pin')updatePin(data,true);
+        }
+      };
     }
-    if (liveOnly || pins || historySize > 0) void connect();
+    connect();
     function deliver(message: Message, display: boolean) {
       if (
         !active ||
@@ -135,26 +106,17 @@ export function useKickChat(input: string, receive: (message: Message) => void, 
         handler.current(message);
       }
     }
-    async function poll() {
-      if (!active || polling) return;
-      polling = true;
-      let delay = 4000;
+    async function history(){
+      const generation=++snapshot;
       try {
         const requested=Date.now();
         const res = await fetch('/api/kick-chat?channel=' + encodeURIComponent(channel) + (pins?'&pin=1':''), {
           signal: AbortSignal.any([abort.signal, AbortSignal.timeout(11000)]),
           cache: 'no-store',
         });
-        if (!active) return;
-        if (!live && res.status === 404) {
-          setStatus('Kanal veya sohbet bulunamadı. Kanal adını kontrol et.');
-          timer = setTimeout(poll, 30000);
-          return;
-        }
         const data = await res.json();
         if (!res.ok || !data.success || !Array.isArray(data.messages)) throw Error();
-        if (!active) return;
-        failures = 0;
+        if (!active||generation!==snapshot) return;
         // Kick returns newest first. Seed deduplication with the entire first page.
         if(pins && requested>=ignoreHistoryUntil)updatePin(data.pin,false);
         const rows = data.messages.reverse();
@@ -166,22 +128,18 @@ export function useKickChat(input: string, receive: (message: Message) => void, 
         });
         initial = false;
         report();
-      } catch {
-        if (!active) return;
-        delay = Math.min(30000, 5000 * 2 ** failures++);
-        if (!live) setStatus('Kick mesaj akışı alınamadı. Yeniden deneniyor.');
-      } finally {
-        polling = false;
-      }
-      if (active) timer = setTimeout(poll, live ? (pins?12000:30000) : delay);
+      } catch { /* History is optional and cannot interrupt live messages. */ }
     }
+    function resume(){
+      if(active&&!current&&!pending){clearTimeout(reconnect);connect();}
+    }
+    window.addEventListener('online',resume);
     return () => {
-      active = false;
+      active=false;
+      window.removeEventListener('online',resume);
       clearTimeout(reconnect);
-      clearTimeout(watchdog);
-      socket?.close();
+      for(const cancel of timers)cancel();
       abort.abort();
-      clearTimeout(timer);
     };
   }, [channel, historySize,pins,liveOnly]);
   return channel ? status : 'Geçerli bir Kick kanal adı gir.';
