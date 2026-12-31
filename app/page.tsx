@@ -108,7 +108,7 @@ export default function HomePage() {
             <div className="p-5 flex flex-col flex-1">
               <h3 className="text-lg tracking-tight font-bold">{w.name[lang]||w.name.en}</h3>
               <p className="mt-2 mb-5 text-sm leading-relaxed" style={{color:'var(--text-muted)'}}>{w.description[lang]||w.description.en}</p>
-              <div className="flex justify-between items-center mt-auto text-sm font-semibold" style={{color:'var(--accent)'}}>{t.customize}<span className="text-lg">↗</span></div>
+              <div className="flex justify-between items-center mt-auto text-sm font-semibold" style={{color:'var(--accent)'}}>{tr?'Özelleştir':t.customize}<span className="text-lg">↗︎</span></div>
             </div>
           </Link>)}
         </div>

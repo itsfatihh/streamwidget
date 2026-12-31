@@ -44,7 +44,7 @@ function Session({id,p,demo,preview}:Props){
  const lang=Object.prototype.hasOwnProperty.call(labels.start,p.lang)?p.lang:'en';
  const name=findInteractive(id)!.name[lang];
  const channel=kickSlug(p.channel||'');
- const sample=!!demo||!!preview&&!channel&&!tested;
+ const sample=!!demo||!!preview&&!channel&&!tested&&!wheel&&id!=='marathon-timer';
  const poll=id==='chat-poll',battle=id==='chat-battle',wheel=id==='spin-wheel',combo=id==='emote-combo';
  const accent=/^#[0-9a-f]{6}$/i.test(p.accent)?p.accent:'#53fc18';
  const light=p.skin==='light';
@@ -55,11 +55,14 @@ function Session({id,p,demo,preview}:Props){
  const live=demo?'':channel;
  const status=useKickChat(live,(message:Message)=>{
     session.input(message,Date.now());
-    if(!['chat-leaders','hype-meter'].includes(id))setView(session.tick(Date.now()));
+    if(!['chat-leaders','hype-meter','emote-combo'].includes(id)&&message.content.trim().startsWith('!'))setView(session.tick(Date.now()));
  },0,undefined,true);
  useEffect(()=>{
    if(demo||!['chat-leaders','hype-meter','emote-combo','chat-battle','chat-poll','spin-wheel','marathon-timer'].includes(id))return;
-   const timer=setInterval(()=>setView(session.tick(Date.now())),250);
+   const timer=setInterval(()=>{
+     const next=session.tick(Date.now());
+     setView(old=>old.counts.every((v,i)=>v===next.counts[i])&&old.left===next.left&&old.done===next.done&&old.spinning===next.spinning&&old.top===next.top&&old.hype===next.hype&&old.streak===next.streak&&old.version===next.version&&old.combo===next.combo?old:next);
+   },150);
    return ()=>clearInterval(timer);
  },[session,demo,id]);
  const commands=actions(id);
@@ -70,7 +73,7 @@ function Session({id,p,demo,preview}:Props){
  const caption=(s:string)=><div className="truncate font-bold" style={{fontSize:16,letterSpacing:'.04em',opacity:.88}}>{s}</div>;
  const bar=(percent:number,color:string)=><div style={{height:9,borderRadius:8,background:ink+'20',overflow:'hidden'}}><div style={{height:'100%',background:color,width:percent+'%',borderRadius:8,transition:'width .3s ease'}}/></div>;
  function body(){
-   if(wheel)return <><Wheel items={items} angle={view.angle} accent={accent}/><div className="mt-4 text-center truncate font-black text-xl" style={{color:highlight}}>{view.spinning?'•••':view.winner<0?'!spin':items[view.winner]}</div></>;
+   if(wheel)return <><Wheel items={items} angle={view.angle} accent={accent}/><div className="mt-4 text-center break-words font-black text-xl" style={{color:highlight}}>{view.spinning?'•••':view.winner<0?'!spin':items[view.winner]}</div></>;
    if(poll||battle){
      const votes=sample?items.map((_,i)=>[48,32,14,4,2][i]):view.counts;
      const sum=votes.reduce((a,b)=>a+b,0);
@@ -78,11 +81,11 @@ function Session({id,p,demo,preview}:Props){
      const top=Math.max(...votes);
      return <div className="grid gap-3">
       <div className="flex items-center justify-between gap-3">
-      <strong className="truncate text-xl">{battle?name:p.title?.trim()||labels.question[lang]}</strong>
-      <b className="shrink-0 text-sm" style={{color:highlight}}>{sample?'00:38':view.done?labels.closed[lang]:view.until?clock(Math.ceil(view.left/1000)*1000).slice(3):labels.waiting[lang]}</b></div>
+      <strong className="break-words min-w-0 text-xl">{battle?name:p.title?.trim()||labels.question[lang]}</strong>
+      <b className="shrink-0 text-sm" style={{color:highlight}}>{sample?'00:38':view.done?labels.closed[lang]:view.until?clock(Math.ceil(view.left/1000)*1000).slice(3):labels.ready[lang]}</b></div>
       {items.map((v,i)=><div key={i}><div className="flex items-center gap-2 mb-1 text-base">
       <b className="px-2 rounded-md text-slate-950" style={{background:battle?['#61bdff','#ff899d'][i]:accent}}>{battle?'!':''}{i+1}</b>
-      <b className="truncate flex-1">{v}</b>
+      <b className="break-words flex-1 min-w-0">{v}</b>
       {view.done&&top>0&&votes[i]===top&&<Check size={18}/>}
       <span className="opacity-70">{votes[i]}</span><b className="w-14 text-right">{Math.round(progress[i])}%</b></div>
       {bar(progress[i],battle?['#61bdff','#ff899d'][i]:accent)}</div>)}
@@ -123,7 +126,10 @@ function Session({id,p,demo,preview}:Props){
    session.input({id:uuid,content:cmd,sender:{username:'nova_'+uuid.slice(0,4)}},Date.now(),true);
    setView(session.tick(Date.now()));
  }
- const buttons=poll||battle?[commands[0],...items.map((_,i)=>(battle?'!':'')+(i+1)),...commands.slice(1)]:combo?['🔥','💚',...commands]:tall||id==='hype-meter'?['GG!',...commands]:commands;
+ const viewerButtons=poll||battle?items.map((_,i)=>(battle?'!':'')+(i+1)):combo?['🔥','💚']:tall||id==='hype-meter'?['GG!']:[];
+ const idle=p.idle==='hide'&&((wheel&&view.winner<0)||((battle||poll)&&!view.until&&!view.done));
+ if(!demo&&!preview&&idle)return null;
+ const renderButtons=(list:string[],viewer=false)=><div className="flex flex-wrap gap-2">{list.map(cmd=><button type="button" disabled={(viewer&&(poll||battle)&&!view.until)||(wheel&&!!view.spinning)} className="cursor-pointer rounded-lg border border-slate-500/30 bg-slate-500/10 px-2.5 py-1.5 text-xs font-mono hover:bg-emerald-500/20 disabled:opacity-40 disabled:cursor-default" key={cmd} onClick={()=>test(cmd)}>{cmd}</button>)}</div>;
  const overlay=<Fit scale={demo?(wheel ? .42 : tall||poll||battle ? .64 : .7):bounds(p.scale,50,200,100)/100}>
  <style>{'@keyframes swBump{from{transform:scale(.88)}to{transform:scale(1)}}'}</style>
  {(!combo||preview||demo||view.combo)&&<div style={theme}>{body()}</div>}</Fit>;
@@ -132,7 +138,8 @@ function Session({id,p,demo,preview}:Props){
  <div className="relative rounded-2xl overflow-hidden border border-white/10" style={{height:360,background:'radial-gradient(ellipse at bottom,#17343b,transparent 70%),radial-gradient(#ffffff16 1px,transparent 1px) 0 0/16px 16px,#101518'}}>{overlay}{sample&&<small className="absolute left-3 top-2 text-white/60">{labels.sample[lang]}</small>}</div>
  <div className="rounded-2xl border border-slate-500/30 p-4 grid gap-3 text-sm">
  <div className="flex flex-wrap gap-2 items-center justify-between"><b>{labels.guide[lang]}</b><span className="text-xs opacity-80">{channel?lang==='tr'?status:status.startsWith('Canlı sohbet bağlı')?'● LIVE':'Kick…':labels.need[lang]}</span></div>
- <div className="flex flex-wrap gap-2">{buttons.map(cmd=><button type="button" className="cursor-pointer rounded-lg border border-slate-500/30 bg-slate-500/10 px-2.5 py-1.5 text-xs font-mono hover:bg-emerald-500/20" key={cmd} onClick={()=>test(cmd)}>{cmd}</button>)}</div>
+ {renderButtons(commands)}
+ {!!viewerButtons.length&&<><b>{labels.viewer[lang]}</b>{renderButtons(viewerButtons,true)}</>}
  <p className="opacity-80 leading-relaxed">{labels.help[lang]}</p>
  </div></div>
 }

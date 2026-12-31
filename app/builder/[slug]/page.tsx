@@ -1,7 +1,7 @@
 'use client';
 import LiveWidget from '@/components/widgets/LiveWidget';
 import Interactive from '@/components/widgets/Interactive';
-import {findInteractive,labels} from '@/lib/interactive';
+import {findInteractive,labels,settingsError} from '@/lib/interactive';
 import StreamMark from '@/components/StreamMark';
 import { previewLocale } from '@/lib/i18n';
 import StreamStats from '@/components/widgets/StreamStats';
@@ -98,11 +98,13 @@ export default function BuilderPage() {
   }
 
   const handleChange = (name: string, value: string) => {
+    setCopied(false);
     setFormValues((prev) => ({ ...prev, [name]: value }));
   };
 
   const interactive=findInteractive(slug);
-  const missingChannel=!!interactive&&!kickSlug(formValues.channel||'');
+  const invalid=interactive?settingsError(slug,formValues,lang):'';
+  const missingChannel=!!invalid||!!interactive&&!kickSlug(formValues.channel||'');
   const chatSlug = slug === 'chat-overlay' ? kickSlug(formValues.channel || '') : '';
   const nativeChat = chatSlug ? 'https://kick.com/popout/' + chatSlug + '/chat' : '';
   const queryParams = new URLSearchParams((interactive||isLiveWidget(slug)||isStats(slug)||isExtra(slug)||slug==='pinned-message')?{...formValues,lang}:formValues).toString();
@@ -293,7 +295,7 @@ export default function BuilderPage() {
             <span className="w-2 h-2 rounded-full bg-[#53fc18] shadow-[0_0_10px_#53fc1880]" />
           </div>
 
-          {interactive?<Interactive id={slug} p={{...formValues,lang}} preview/>:<div className="w-full aspect-video min-h-[330px] bg-[#101518] border border-white/10 rounded-2xl overflow-hidden shadow-lg relative flex items-center justify-center p-3 md:p-6 bg-[radial-gradient(#ffffff18_1px,transparent_1px)] [background-size:16px_16px]">
+          {invalid?<div role="alert" className="p-5 rounded-xl border border-orange-500/60 bg-orange-500/10">{invalid}</div>:interactive?<Interactive id={slug} p={{...formValues,lang}} preview/>:<div className="w-full aspect-video min-h-[330px] bg-[#101518] border border-white/10 rounded-2xl overflow-hidden shadow-lg relative flex items-center justify-center p-3 md:p-6 bg-[radial-gradient(#ffffff18_1px,transparent_1px)] [background-size:16px_16px]">
             {slug === 'irl-hud' && <IrlHudWidget searchParams={{ ...formValues, preview: '1' }} />}
             {slug === 'mini-map' && <MiniMapWidget searchParams={{ ...formValues, preview: '1' }} />}
             {slug === 'follower-goal' && (
@@ -324,7 +326,7 @@ export default function BuilderPage() {
                 type="text"
                 readOnly
                 value={missingChannel?'':obsUrl}
-                placeholder={labels.need[lang]}
+                placeholder={invalid||labels.need[lang]}
                 className={`min-w-0 flex-1 rounded-xl px-3.5 py-2.5 text-xs font-mono truncate select-all border focus:outline-none ${
                   isDark
                     ? 'bg-black/70 border-white/10 text-white/70'

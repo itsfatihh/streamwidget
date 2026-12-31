@@ -2,6 +2,13 @@ import type {WidgetDef, WidgetField} from './widgets';
 import {words,field,base} from './extras';
 
 export const labels={
+ viewer:words('İzleyici mesajlarını dene|Simulate viewer messages|Zuschauer testen|Simular mensajes|Simuler des messages|Simular mensagens|Тест сообщений зрителей'),
+ invalid:words('Virgülle ayrılmış farklı seçenekler gir|Enter distinct comma-separated choices|Unterschiedliche Optionen mit Komma trennen|Separa opciones distintas con comas|Sépare les choix distincts par des virgules|Separe opções distintas por vírgulas|Введите разные варианты через запятую'),
+ length:words('En fazla 40 karakter|Up to 40 characters|Maximal 40 Zeichen|Máximo 40 caracteres|40 caractères maximum|Até 40 caracteres|До 40 символов'),
+ minutes:words('1–5999 arasında tam dakika gir|Enter 1–5999 whole minutes|1–5999 ganze Minuten eingeben|Escribe 1–5999 minutos enteros|Saisis 1 à 5999 minutes entières|Informe 1–5999 minutos inteiros|Введите от 1 до 5999 целых минут'),
+ idle:words('Başlamadan önce OBS’de gizle|Hide in OBS until started|Bis zum Start in OBS ausblenden|Ocultar en OBS hasta iniciar|Masquer dans OBS avant le début|Ocultar no OBS até iniciar|Скрыть в OBS до старта'),
+ ready:words('Başlamaya hazır|Ready|Bereit|Listo|Prêt|Pronto|Готово'),
+
  game:words('Oyun|Gaming|Spiele|Juegos|Jeux|Jogos|Игры'),
  search:words('Widget ara|Search widgets|Widgets suchen|Buscar widgets|Rechercher un widget|Buscar widgets|Поиск виджетов'),
  empty:words('Sonuç bulunamadı|No results|Keine Treffer|Sin resultados|Aucun résultat|Sem resultados|Ничего не найдено'),
@@ -28,6 +35,10 @@ const title=field('title','Başlık|Title|Titel|Título|Titre|Título|Назва
 const choose=(name:string,label:string,values:string[],v:string)=>field(name,label,v,values.map(x=>[x]));
 const seconds='Süre (sn)|Duration (s)|Dauer (s)|Duración (s)|Durée (s)|Duração (s)|Время (с)';
 const size=choose('scale','Boyut (%)|Size (%)|Größe (%)|Tamaño (%)|Taille (%)|Tamanho (%)|Размер (%)',['75','100','125','150'],'100');
+const hide:WidgetField={name:'idle',type:'select',defaultValue:'show',label:labels.idle,options:[
+ {value:'show',label:words('Hayır|No|Nein|No|Non|Não|Нет')},
+ {value:'hide',label:words('Evet|Yes|Ja|Sí|Oui|Sim|Да')}
+]};
 const commands:Record<string,string[]>={
  'chat-poll':['!poll start','!poll stop','!poll reset'],
  'chat-battle':['!battle start','!battle stop','!battle reset'],
@@ -40,7 +51,7 @@ const commands:Record<string,string[]>={
 };
 export const actions=(id:string)=>commands[id]||[];
 const define=(id:string,group:string,name:string,desc:string,fields:WidgetField[]=[]):WidgetDef=>({
- id,category:group,name:words(name),description:words(desc),fields:[channel,...fields,...base,size]
+ id,category:group,name:words(name),description:words(desc),fields:[channel,...fields,...(['chat-poll','chat-battle','spin-wheel'].includes(id)?[hide]:[]),...base,size]
 });
 export const interactive=[
  define('chat-poll','Chat','Canlı Anket|Chat Poll|Chat-Umfrage|Encuesta|Sondage|Enquete|Опрос',
@@ -65,3 +76,14 @@ export const interactive=[
  'Sohbet komutlarıyla süreyi dakika olarak değiştir.|Add or subtract minutes via chat.|Minuten im Chat ändern.|Ajusta los minutos por chat.|Ajuste les minutes par chat.|Ajuste os minutos pelo chat.|Меняйте минуты через чат.',[title,field('minutes','Dakika|Minutes|Minuten|Minutos|Minutes|Minutos|Минуты','60')])
 ];
 export const findInteractive=(id:string)=>interactive.find(w=>w.id===id);
+
+export function settingsError(id:string,p:Record<string,string>,lang:string){
+ if(id==='marathon-timer'&&p.minutes!==undefined&&(!/^\d+$/.test(p.minutes)||Number(p.minutes)<1||Number(p.minutes)>5999))return labels.minutes[lang];
+ if(!p.items?.trim())return '';
+ const list=p.items.split(/[,،\n]/).map(s=>s.trim().toLowerCase());
+ const max=id==='spin-wheel'?10:id==='chat-poll'?5:2;
+ if(list.some(x=>x.length>40))return labels.length[lang];
+ if(list.length<2||list.length>max||list.includes('')||new Set(list).size!==list.length)
+   return labels.invalid[lang]+' ('+(max===2?'2':'2–'+max)+')';
+ return '';
+}
