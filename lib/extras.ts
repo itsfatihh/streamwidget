@@ -1,15 +1,15 @@
 import type {WidgetDef, WidgetField} from './widgets';
 
-const words=(s:string):Record<string,string>=>{
+export const words=(s:string):Record<string,string>=>{
   const parts=s.split('|');
   return Object.fromEntries('tr en de es fr pt ru'.split(' ').map((l,i)=>[l,parts[i]||parts[1]||parts[0]]));
 };
-const field=(name:string,label:string,defaultValue='',choices?:string[][]):WidgetField=>({
+export const field=(name:string,label:string,defaultValue='',choices?:string[][]):WidgetField=>({
   name,label:words(label),defaultValue,type:choices?'select':name==='accent'?'color':'text',
   options:choices?.map(([value,title])=>({value,label:words(title||value)}))
 });
 const title=field('title','Başlık|Title|Titel|Título|Titre|Título|Название');
-const base=[
+export const base=[
   field('skin','Tema|Theme|Design|Tema|Thème|Tema|Тема','dark',[
     ['dark','Koyu|Dark|Dunkel|Oscuro|Sombre|Escuro|Тёмная'],
     ['light','Açık|Light|Hell|Claro|Clair|Claro|Светлая'],

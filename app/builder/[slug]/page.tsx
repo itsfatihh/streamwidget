@@ -1,5 +1,7 @@
 'use client';
 import LiveWidget from '@/components/widgets/LiveWidget';
+import Interactive from '@/components/widgets/Interactive';
+import {findInteractive,labels} from '@/lib/interactive';
 import StreamMark from '@/components/StreamMark';
 import { previewLocale } from '@/lib/i18n';
 import StreamStats from '@/components/widgets/StreamStats';
@@ -99,9 +101,11 @@ export default function BuilderPage() {
     setFormValues((prev) => ({ ...prev, [name]: value }));
   };
 
+  const interactive=findInteractive(slug);
+  const missingChannel=!!interactive&&!kickSlug(formValues.channel||'');
   const chatSlug = slug === 'chat-overlay' ? kickSlug(formValues.channel || '') : '';
   const nativeChat = chatSlug ? 'https://kick.com/popout/' + chatSlug + '/chat' : '';
-  const queryParams = new URLSearchParams((isLiveWidget(slug)||isStats(slug)||isExtra(slug)||slug==='pinned-message')?{...formValues,lang}:formValues).toString();
+  const queryParams = new URLSearchParams((interactive||isLiveWidget(slug)||isStats(slug)||isExtra(slug)||slug==='pinned-message')?{...formValues,lang}:formValues).toString();
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://www.streamwidget.live';
   const obsUrl = `${baseUrl}/w/${slug}?${queryParams}`;
 
@@ -242,6 +246,8 @@ export default function BuilderPage() {
                 ) : (
                   <input
                     type="text"
+                    aria-label={field.label[lang]||field.label.en}
+                    placeholder={!interactive?undefined:field.name==='channel'?'@itsfatih':field.name==='items'?(['chat-battle','scoreboard'].includes(slug)?labels.teams[lang]:labels.options[lang]):field.name==='title'?(slug==='chat-poll'?labels.question[lang]:interactive.name[lang]):undefined}
                     value={formValues[field.name] !== undefined ? formValues[field.name] : field.defaultValue}
                     onChange={(e) => handleChange(field.name, e.target.value)}
                     className={`w-full rounded-xl px-3.5 py-2.5 text-sm font-medium border focus:outline-none focus:border-[#4bb42b] transition-colors ${
@@ -287,7 +293,7 @@ export default function BuilderPage() {
             <span className="w-2 h-2 rounded-full bg-[#53fc18] shadow-[0_0_10px_#53fc1880]" />
           </div>
 
-          <div className="w-full aspect-video min-h-[330px] bg-[#101518] border border-white/10 rounded-2xl overflow-hidden shadow-lg relative flex items-center justify-center p-3 md:p-6 bg-[radial-gradient(#ffffff18_1px,transparent_1px)] [background-size:16px_16px]">
+          {interactive?<Interactive id={slug} p={{...formValues,lang}} preview/>:<div className="w-full aspect-video min-h-[330px] bg-[#101518] border border-white/10 rounded-2xl overflow-hidden shadow-lg relative flex items-center justify-center p-3 md:p-6 bg-[radial-gradient(#ffffff18_1px,transparent_1px)] [background-size:16px_16px]">
             {slug === 'irl-hud' && <IrlHudWidget searchParams={{ ...formValues, preview: '1' }} />}
             {slug === 'mini-map' && <MiniMapWidget searchParams={{ ...formValues, preview: '1' }} />}
             {slug === 'follower-goal' && (
@@ -302,7 +308,7 @@ export default function BuilderPage() {
             {isStats(slug) && <StreamStats slug={slug} params={{...formValues,lang}} preview/>}
             {slug === 'sub-counter' && <SubCounterWidget searchParams={{ ...formValues, preview: '1' }} />}
             {slug === 'qr-tip' && <QrTipWidget searchParams={{ ...formValues, preview: '1' }} />}
-          </div>
+          </div>}
 
           {/* OBS Link Alanı */}
           <div
@@ -317,7 +323,8 @@ export default function BuilderPage() {
               <input
                 type="text"
                 readOnly
-                value={obsUrl}
+                value={missingChannel?'':obsUrl}
+                placeholder={labels.need[lang]}
                 className={`min-w-0 flex-1 rounded-xl px-3.5 py-2.5 text-xs font-mono truncate select-all border focus:outline-none ${
                   isDark
                     ? 'bg-black/70 border-white/10 text-white/70'
@@ -326,7 +333,8 @@ export default function BuilderPage() {
               />
               <button
                 onClick={copyToClipboard}
-                className={`px-5 py-2.5 rounded-xl font-bold text-xs transition-all whitespace-nowrap shadow-lg ${
+                disabled={missingChannel}
+                className={`disabled:opacity-40 px-5 py-2.5 rounded-xl font-bold text-xs transition-all whitespace-nowrap shadow-lg ${
                   copied
                     ? 'bg-black text-white dark:bg-white dark:text-black'
                     : 'bg-[#53fc18] hover:bg-[#8aff5e] text-black font-extrabold shadow-none'

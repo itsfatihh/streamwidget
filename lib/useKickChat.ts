@@ -80,7 +80,7 @@ export function useKickChat(input: string, receive: (message: Message) => void, 
           pending=undefined;
           retries=0;
           report();
-          if(recovery)void history();
+          if(recovery&&!liveOnly)void history();
         }else if(current===source){
           if(type==='rotate')connect();
           if(type==='message'){receivedLive=true;deliver(data,true);report();}
