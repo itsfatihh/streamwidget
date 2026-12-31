@@ -70,7 +70,7 @@ export function createStudio(id:string,p:Settings){
     total=emoji=until=0;active=false;value=detail='';round=1;remaining=seconds*1000;version++;return
    }
    if(id==='giveaway'){
-    if(admin&&cmd==='!draw open'){names.clear();active=true;value=''}
+    if(admin&&cmd==='!draw open'&&!value)active=true;
     if(admin&&cmd==='!draw close')active=false;
     if(active&&cmd===keyword.toLowerCase())names.add(user);
     if(admin&&cmd==='!draw pick'&&names.size&&!value){

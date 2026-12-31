@@ -32,9 +32,9 @@ const palettes=['#69bcff','#fcb95d','#cb9aff','#f77796','#65dfcd'];
 function Emote({icon}:{icon:string}){
  return icon.startsWith('[emote:')?<img src={'https://files.kick.com/emotes/'+icon.split(':')[1]+'/fullsize'} width={36} alt={icon.split(':')[2].slice(0,-1)}/>:<span style={{fontSize:32}}>{icon}</span>
 }
-function Logo({src}:{src:string}){
+function Logo({src,error}:{src:string;error:string}){
  const [broken,set]=useState(false);
- if(broken)return null;
+ if(broken)return error?<div role="alert" className="name">{error}</div>:null;
  return <img className="pop" style={{width:300,height:96,objectFit:'contain'}} src={src} referrerPolicy="no-referrer" alt="" onError={()=>set(true)}/>
 }
 export default function Studio(props:Props){
@@ -55,6 +55,7 @@ function Render({id,p,demo,preview}:Props){
  const status=useKickChat(live,m=>{session.input(m,Date.now());dirty.current=true},0,undefined,true);
  useEffect(()=>{
    if(demo)return;
+   if(!def.connected&&['webcam','scene','watermark'].includes(id))return;
    const start=Date.now();
    const timer=setInterval(()=>{
      const now=Date.now();
@@ -145,9 +146,9 @@ function Render({id,p,demo,preview}:Props){
    }
    if(id==='watermark')return <div className="row" style={{opacity:bounds(p.opacity,10,100,60)/100,color,textShadow:'0 2px 6px #0007',fontSize:28,fontWeight:950}}><Radio color={accent} size={36}/>kick.com/{person.replace(/^@/,'')}</div>;
    if(id==='sponsors'){
-    const links=logos(p);
-    if(!links.length)return <div className="center" style={{height:78,fontSize:32,fontWeight:950,color:ink}}>✦ NOVA</div>;
-    return <div className="center"><Logo key={links[Math.floor(elapsed/seconds)%links.length]} src={links[Math.floor(elapsed/seconds)%links.length]}/></div>
+    const links=logos(p).filter(u=>/^https:\/\//i.test(u));
+    if(!links.length)return !demo?null:<div className="center" style={{height:78,fontSize:32,fontWeight:950,color:ink}}>✦ NOVA</div>;
+    return <div className="center"><Logo error={preview?t.broken[L]:''} key={links[Math.floor(elapsed/seconds)%links.length]} src={links[Math.floor(elapsed/seconds)%links.length]}/></div>
    }
    if(id==='scene'){
     const heading=p.scene==='end'?t.end:p.scene==='brb'?t.brb:t.start;
@@ -160,7 +161,7 @@ function Render({id,p,demo,preview}:Props){
     <div style={{position:'absolute',inset:-4,borderRadius:18,boxShadow:'0 0 16px '+accent+'88',animation:'swGlow 2s infinite alternate'}}/>{p.handle||demo?<b style={{position:'absolute',bottom:-2,left:20,background:accent,color:'#0c1511',padding:'6px 20px',borderRadius:'10px 10px 0 0'}}>{person}</b>:null}</div>
    }
    if(id==='lower-third'){
-    if(!demo&&elapsed%(seconds+5)>=5)return preview?empty:null;
+    if(!demo&&elapsed%(seconds+5)>=5)return preview?<div className="minor">{t.waiting[L]} · {duration(seconds+5-elapsed%(seconds+5))}</div>:null;
     return <div className="pop" style={{...card,borderLeft:'8px solid '+accent,borderRadius:'0 16px 16px 0'}}>{number(person)}<div className="name">{p.title||t.guest[L]}</div></div>
    }
    const i=Math.floor(elapsed/seconds)%items.length;
@@ -182,7 +183,7 @@ function Render({id,p,demo,preview}:Props){
  }
  const buttons=(cmds:string[],mod:boolean)=><div className="flex flex-wrap gap-2">{cmds.map(raw=>{
   const cmd=raw==='!join'?keyword:raw;
-  const disabled=id==='giveaway'&&(cmd==='!draw pick'&&(!v.count||!!v.value)||cmd===keyword&&!v.active);
+  const disabled=id==='giveaway'&&(cmd==='!draw open'&&(v.active||!!v.value)||cmd==='!draw pick'&&(!v.count||!!v.value)||cmd===keyword&&!v.active);
   return live?<code className="px-2 py-1 bg-slate-500/10 rounded" key={cmd}>{cmd}</code>:<button type="button" className="border border-slate-500/30 bg-slate-500/10 hover:bg-emerald-500/20 disabled:opacity-40 px-3 py-2 rounded-lg text-xs font-mono cursor-pointer" key={cmd} disabled={disabled} onClick={()=>test(cmd,mod)}>{cmd}</button>
  })}</div>;
  return <div className="grid gap-3 min-w-0">

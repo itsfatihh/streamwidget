@@ -1,6 +1,8 @@
 import type {WidgetDef,WidgetField} from './widgets';
 import {words,field,base} from './extras';
 export const studioText={
+ broken:words('Logo yüklenemedi. Doğrudan görsel bağlantısı kullan.|Logo unavailable. Use a direct image URL.|Direkten Bildlink verwenden.|Usa un enlace directo a la imagen.|Utilise un lien direct vers l’image.|Use um link direto para a imagem.|Используйте прямую ссылку на изображение.'),
+
  welcome:words('Hoş geldin|Welcome|Willkommen|Bienvenido|Bienvenue|Boas-vindas|Добро пожаловать'),
  new:words('Yeni|New|Neu|Nuevos|Nouveaux|Novos|Новые'),
  design:words('Yayın tasarımı|Stream design|Streamdesign|Diseño|Habillage|Design|Дизайн'),
@@ -37,7 +39,7 @@ const minutes=field('minutes','Dakika|Minutes|Minuten|Minutos|Minutes|Minutos|М
 export type StudioDef=WidgetDef&{admin:string[];audience:string[];connected:boolean};
 function make(id:string,category:string,n:string,d:string,fields:WidgetField[],admin='',audience=''):StudioDef{
  const connected=!!(admin||audience);
- return {id,category,name:words(n),description:words(d),connected,fields:[...connected?[channel]:[],...fields,...base,scale],admin:admin?admin.split('|'):[],audience:audience?audience.split('|'):[]}
+ return {id,category,name:words(n),description:words(d),connected,fields:[...(connected?[channel]:[]),...fields,...base.filter(f=>!(id==='webcam'&&f.name==='skin')&&!(id==='sponsors'&&f.name==='accent')),...(['webcam','scene'].includes(id)?[]:[scale])],admin:admin?admin.split('|'):[],audience:audience?audience.split('|'):[]}
 }
 export const studio=[
  make('giveaway','Chat','Canlı Çekiliş|Giveaway|Verlosung|Sorteo|Tirage|Sorteio|Розыгрыш','!join ile katıl, kişi başı tek hak.|One entry per viewer with !join.|Ein Los pro Person mit !join.|Una entrada por persona con !join.|Une entrée par personne avec !join.|Uma entrada por pessoa com !join.|Одна заявка через !join.',[title,field('keyword','Katılım komutu|Entry command|Teilnahme|Comando|Commande|Comando|Команда','!join')],'!draw open|!draw close|!draw pick|!draw reset','!join'),

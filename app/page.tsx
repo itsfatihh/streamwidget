@@ -71,6 +71,19 @@ export default function HomePage() {
 
   const [filter,setFilter]=useState('all');
   const tr=lang==='tr';
+  useEffect(()=>{
+    function readFilter(){
+      const key=window.location.hash.slice(1);
+      setFilter(['new','Design','Gaming','Tools','Stats','Chat','IRL','Goals','QR'].includes(key)?key:'all');
+    }
+    readFilter();
+    window.addEventListener('hashchange',readFilter);
+    return ()=>window.removeEventListener('hashchange',readFilter);
+  },[]);
+  function chooseFilter(key:string){
+    setFilter(key);
+    window.history.replaceState(null,'',window.location.pathname+window.location.search+(key==='all'?'':'#'+key));
+  }
   const [query,setQuery]=useState('');
   const group=(id:string)=>findStudio(id)?.category??findInteractive(id)?.category??(id==='news-ticker'||isExtra(id)?'Tools':isStats(id)?'Stats':[...gpsWidgets,'mini-map','irl-hud'].includes(id)?'IRL':['emote-rain','chat-overlay','pinned-message'].includes(id)?'Chat':id==='qr-tip'?'QR':'Goals');
   const normalize=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[-/]/g,' ');
@@ -102,9 +115,9 @@ export default function HomePage() {
         <div className="flex flex-wrap gap-4 justify-between items-center mb-5">
           <h1 className="text-2xl font-bold tracking-tight">{tr?'Widget kütüphanesi':'Widgets'} <span className="text-sm font-mono align-middle opacity-60">({list.length})</span></h1>
           <input type="search" aria-label={labels.search[lang]} placeholder={labels.search[lang]+'…'} value={query} onChange={e=>setQuery(e.target.value)} className="w-full sm:w-64 px-4 py-2.5 rounded-xl border text-sm focus:outline-2 focus:outline-emerald-500" style={{background:'var(--bg-card)',borderColor:'var(--border-color)'}}/>
-          <div className="flex flex-wrap gap-1 w-full">{['all','new','Design','Gaming','Tools','Stats','Chat','IRL','Goals','QR'].map(key=><button key={key} className="sw-tab" aria-pressed={key===filter} onClick={()=>setFilter(key)}>{key==='new'?studioText.new[lang]:key==='Design'?studioText.design[lang]:key==='Gaming'?labels.game[lang]:key==='all'?({tr:'Tümü',en:'All',de:'Alle',es:'Todos',fr:'Tous',pt:'Todos',ru:'Все'})[lang]:key==='Tools'?({tr:'Araçlar',en:'Tools',de:'Tools',es:'Herramientas',fr:'Outils',pt:'Ferramentas',ru:'Инструменты'})[lang]:key==='Stats'?(tr?'İstatistik':'Stats'):tr&&key==='Goals'?'Hedefler':tr&&key==='Chat'?'Sohbet':key}</button>)}</div>
+          <div className="flex flex-wrap gap-1 w-full">{['all','new','Design','Gaming','Tools','Stats','Chat','IRL','Goals','QR'].map(key=><button key={key} className="sw-tab" aria-pressed={key===filter} onClick={()=>chooseFilter(key)}>{key==='new'?studioText.new[lang]:key==='Design'?studioText.design[lang]:key==='Gaming'?labels.game[lang]:key==='all'?({tr:'Tümü',en:'All',de:'Alle',es:'Todos',fr:'Tous',pt:'Todos',ru:'Все'})[lang]:key==='Tools'?({tr:'Araçlar',en:'Tools',de:'Tools',es:'Herramientas',fr:'Outils',pt:'Ferramentas',ru:'Инструменты'})[lang]:key==='Stats'?(tr?'İstatistik':'Stats'):tr&&key==='Goals'?'Hedefler':tr&&key==='Chat'?'Sohbet':key}</button>)}</div>
         </div>
-        {!list.length&&<div className="text-center py-16">{labels.empty[lang]} <button className="underline px-2" onClick={()=>{setFilter('all');setQuery('')}}>{labels.reset[lang]}</button></div>}
+        {!list.length&&<div className="text-center py-16">{labels.empty[lang]} <button className="underline px-2" onClick={()=>{chooseFilter('all');setQuery('')}}>{labels.reset[lang]}</button></div>}
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {list.map(w=><Link className="sw-card border rounded-2xl overflow-hidden flex flex-col" href={'/builder/'+w.id} key={w.id}>
             <div aria-hidden="true" className="sw-demo flex items-center justify-center h-40" style={{'--glow':({'Design':'#297f8066','Gaming':'#ab454960','Tools':'#674aa970','Stats':'#14785970','Chat':'#56347b77','IRL':'#11695969','Goals':'#27609955','QR':'#88622955'} as Record<string,string>)[group(w.id)]} as React.CSSProperties}><Demo id={w.id} lang={lang}/></div>
