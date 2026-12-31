@@ -44,7 +44,7 @@ function Session({id,p,demo,preview}:Props){
  const lang=Object.prototype.hasOwnProperty.call(labels.start,p.lang)?p.lang:'en';
  const name=findInteractive(id)!.name[lang];
  const channel=kickSlug(p.channel||'');
- const sample=!!demo||!!preview&&!channel&&!tested&&!wheel&&id!=='marathon-timer';
+ const sample=!!demo||!!preview&&!channel&&!tested&&id!=='spin-wheel'&&id!=='marathon-timer';
  const poll=id==='chat-poll',battle=id==='chat-battle',wheel=id==='spin-wheel',combo=id==='emote-combo';
  const accent=/^#[0-9a-f]{6}$/i.test(p.accent)?p.accent:'#53fc18';
  const light=p.skin==='light';
