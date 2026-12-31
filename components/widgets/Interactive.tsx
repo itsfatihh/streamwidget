@@ -20,7 +20,7 @@ function Wheel({items,angle,accent}:{items:string[];angle:number;accent:string})
  </div>
 }
 
-function Fit({children,scale}:{children:ReactNode;scale:number}){
+export function Fit({children,scale}:{children:ReactNode;scale:number}){
  const box=useRef<HTMLDivElement>(null),content=useRef<HTMLDivElement>(null);
  useEffect(()=>{
    const el=content.current!,parent=box.current!;

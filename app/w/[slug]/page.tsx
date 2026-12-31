@@ -1,3 +1,5 @@
+import Studio from '@/components/widgets/Studio';
+import {findStudio} from '@/lib/studio';
 import Interactive from '@/components/widgets/Interactive';
 import {findInteractive} from '@/lib/interactive';
 import LiveWidget from '@/components/widgets/LiveWidget';
@@ -36,6 +38,7 @@ export default async function WidgetRenderPage({
     }
   }
 
+  if(findStudio(slug))return <div className="obs-overlay h-screen w-full"><Studio id={slug} p={parsedParams}/></div>;
   if(findInteractive(slug))return <div className="obs-overlay h-screen w-full"><Interactive id={slug} p={parsedParams}/></div>;
   if(isLiveWidget(slug)) return <div className="obs-overlay h-screen w-full"><LiveWidget slug={slug} p={parsedParams}/></div>;
   if (isExtra(slug)) return <div className="obs-overlay h-screen w-full"><Extra slug={slug} p={parsedParams}/></div>;

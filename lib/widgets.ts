@@ -1,3 +1,4 @@
+import {studio} from './studio';
 import {interactive} from './interactive';
 import {extras,liveWidgets} from './extras';
 import { statsWidgets } from './streamStats';
@@ -316,7 +317,7 @@ export const WIDGETS_LIST: WidgetDef[] = [
       }
     ]
   },
-  ...interactive, ...liveWidgets, ...extras,
+  ...interactive, ...studio, ...liveWidgets, ...extras,
   ...statsWidgets,
   subGoalWidget, subCounterWidget, goalBarWidget,
   {

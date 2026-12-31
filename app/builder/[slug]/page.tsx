@@ -2,6 +2,9 @@
 import LiveWidget from '@/components/widgets/LiveWidget';
 import Interactive from '@/components/widgets/Interactive';
 import {findInteractive,labels,settingsError} from '@/lib/interactive';
+import Studio from '@/components/widgets/Studio';
+import {findStudio,studioText} from '@/lib/studio';
+import {studioError} from '@/lib/studioSession';
 import StreamMark from '@/components/StreamMark';
 import { previewLocale } from '@/lib/i18n';
 import StreamStats from '@/components/widgets/StreamStats';
@@ -102,12 +105,13 @@ export default function BuilderPage() {
     setFormValues((prev) => ({ ...prev, [name]: value }));
   };
 
+  const studio=findStudio(slug);
   const interactive=findInteractive(slug);
-  const invalid=interactive?settingsError(slug,formValues,lang):'';
-  const missingChannel=!!invalid||!!interactive&&!kickSlug(formValues.channel||'');
+  const invalid=studio?studioError(slug,formValues,lang):interactive?settingsError(slug,formValues,lang):'';
+  const missingChannel=!!invalid||!!(interactive||studio?.connected)&&!kickSlug(formValues.channel||'');
   const chatSlug = slug === 'chat-overlay' ? kickSlug(formValues.channel || '') : '';
   const nativeChat = chatSlug ? 'https://kick.com/popout/' + chatSlug + '/chat' : '';
-  const queryParams = new URLSearchParams((interactive||isLiveWidget(slug)||isStats(slug)||isExtra(slug)||slug==='pinned-message')?{...formValues,lang}:formValues).toString();
+  const queryParams = new URLSearchParams((studio||interactive||isLiveWidget(slug)||isStats(slug)||isExtra(slug)||slug==='pinned-message')?{...formValues,lang}:formValues).toString();
   const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://www.streamwidget.live';
   const obsUrl = `${baseUrl}/w/${slug}?${queryParams}`;
 
@@ -249,7 +253,7 @@ export default function BuilderPage() {
                   <input
                     type="text"
                     aria-label={field.label[lang]||field.label.en}
-                    placeholder={!interactive?undefined:field.name==='channel'?'@itsfatih':field.name==='items'?(['chat-battle','scoreboard'].includes(slug)?labels.teams[lang]:labels.options[lang]):field.name==='title'?(slug==='chat-poll'?labels.question[lang]:interactive.name[lang]):undefined}
+                    placeholder={studio?field.name==='channel'?'@itsfatih':field.name==='handle'?'StreamWidget':field.name==='list'?(slug==='bingo'?'1, 2, 3, 4, 5, 6, 7, 8, 9':slug==='reminders'?studioText.reminders[lang]:studioText.tasks[lang]):field.name==='teams'?(slug==='coin'?studioText.heads[lang]+', '+studioText.tails[lang]:labels.teams[lang]):field.name.startsWith('logo')?'https://…':undefined:!interactive?undefined:field.name==='channel'?'@itsfatih':field.name==='items'?(['chat-battle','scoreboard'].includes(slug)?labels.teams[lang]:labels.options[lang]):field.name==='title'?(slug==='chat-poll'?labels.question[lang]:interactive.name[lang]):undefined}
                     value={formValues[field.name] !== undefined ? formValues[field.name] : field.defaultValue}
                     onChange={(e) => handleChange(field.name, e.target.value)}
                     className={`w-full rounded-xl px-3.5 py-2.5 text-sm font-medium border focus:outline-none focus:border-[#4bb42b] transition-colors ${
@@ -295,7 +299,7 @@ export default function BuilderPage() {
             <span className="w-2 h-2 rounded-full bg-[#53fc18] shadow-[0_0_10px_#53fc1880]" />
           </div>
 
-          {invalid?<div role="alert" className="p-5 rounded-xl border border-orange-500/60 bg-orange-500/10">{invalid}</div>:interactive?<Interactive id={slug} p={{...formValues,lang}} preview/>:<div className="w-full aspect-video min-h-[330px] bg-[#101518] border border-white/10 rounded-2xl overflow-hidden shadow-lg relative flex items-center justify-center p-3 md:p-6 bg-[radial-gradient(#ffffff18_1px,transparent_1px)] [background-size:16px_16px]">
+          {invalid?<div role="alert" className="p-5 rounded-xl border border-orange-500/60 bg-orange-500/10">{invalid}</div>:studio?<Studio id={slug} p={{...formValues,lang}} preview/>:interactive?<Interactive id={slug} p={{...formValues,lang}} preview/>:<div className="w-full aspect-video min-h-[330px] bg-[#101518] border border-white/10 rounded-2xl overflow-hidden shadow-lg relative flex items-center justify-center p-3 md:p-6 bg-[radial-gradient(#ffffff18_1px,transparent_1px)] [background-size:16px_16px]">
             {slug === 'irl-hud' && <IrlHudWidget searchParams={{ ...formValues, preview: '1' }} />}
             {slug === 'mini-map' && <MiniMapWidget searchParams={{ ...formValues, preview: '1' }} />}
             {slug === 'follower-goal' && (
