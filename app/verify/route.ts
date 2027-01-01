@@ -4,8 +4,14 @@ import {createHash,randomBytes,timingSafeEqual} from 'node:crypto';
 const hash=(value:string)=>createHash('sha256').update(value).digest('hex');
 const table='chessclip:members:v1';
 const reply=(body:unknown,status=200)=>Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
+function credentials(){
+  const env=process.env;
+  if(env.UPSTASH_REDIS_REST_URL)return [env.UPSTASH_REDIS_REST_URL,env.UPSTASH_REDIS_REST_TOKEN];
+  if(env.KV_REST_API_URL)return [env.KV_REST_API_URL,env.KV_REST_API_TOKEN];
+  return [env.STORAGE_KV_REST_API_URL,env.STORAGE_KV_REST_API_TOKEN];
+}
 async function redis(...args:(string|number)[]){
-  const url=process.env.UPSTASH_REDIS_REST_URL, token=process.env.UPSTASH_REDIS_REST_TOKEN;
+  const [url,token]=credentials();
   if(!url?.startsWith('https://')||!token)throw Error();
   const res=await fetch(url,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
     body:JSON.stringify(args),cache:'no-store',signal:AbortSignal.timeout(4500)});
@@ -24,7 +30,7 @@ export async function POST(req:Request){
       if(typeof key!=='string'||!/^[a-f0-9]{48}$/.test(key))return reply({active:false});
       const grant=(expires:number)=>reply({active:true,expires,...(input.studio===true?{studio}:{})});
       // One expiring founder invitation before the managed database is provisioned.
-      if(!process.env.UPSTASH_REDIS_REST_URL){
+      if(!credentials()[0]){
         const expiry=Date.parse('2027-01-08T14:00:00Z');
         return now<expiry && hash(key)==='5452a4811e9dab4d5e4e24fded3bc1046add7dc01bd089e5f5640856b375a999'?grant(expiry):reply({active:false});
       }
