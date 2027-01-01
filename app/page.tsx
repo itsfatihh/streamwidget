@@ -128,7 +128,7 @@ export default function HomePage() {
             </div>
           </Link>)}
         </div>
-        {process.env.NEXT_PUBLIC_CC_INVITES === '1' && (
+        {process.env.NEXT_PUBLIC_CC_INVITES !== '0' && (
           <div className="flex justify-end pt-5">
             <a href="/invite.html" rel="nofollow" aria-label={tr?'Davetli girişi':'Invite access'}
               className="grid size-9 place-items-center rounded-full opacity-40 hover:opacity-100 focus-visible:opacity-100">
