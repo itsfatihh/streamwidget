@@ -1,0 +1,32 @@
+<!doctype html><html lang="tr"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content=noindex,nofollow><title>ChessClip · Üyeler</title>
+<style>body{background:#10141c;color:#f2f6fc;font:16px system-ui;max-width:980px;margin:6vh auto;padding:18px}strong,output{color:#67e7bb}input,button,article{background:#202937;color:inherit;border:1px solid #354258;border-radius:9px;padding:12px;margin:4px}button{cursor:pointer}button:hover,.go{background:#67e7bb;color:#10141c}article{margin:12px 0}output{overflow-wrap:anywhere;display:block;margin:20px 0}small{color:#abb8cb}</style>
+<strong>♞ &nbsp; CHESSCLIP</strong><h1>Üyelik yönetimi</h1>
+<form id=login><input type=password id=secret required placeholder="Yönetici anahtarı"><button class=go>Giriş</button></form>
+<section hidden id=area><form id=add><input id=nick required maxlength=80 placeholder="Yayıncı adı"><input id=period type=number min=1 max=3650 required value=30> gün <button class=go>Üye ekle</button></form>
+<button onclick="call('list')">Yenile</button><button onclick="location.reload()">Çıkış</button>
+<p><small>Askıdayken süre işlemeye devam eder. İptal kalan süreyi siler. Yeni anahtar eskisini geçersiz kılar.</small></p></section>
+<output id=notice></output><main id=members></main>
+<script>
+const $=s=>document.getElementById(s)
+$('login').onsubmit=e=>{e.preventDefault();call('list')}
+$('add').onsubmit=e=>{e.preventDefault();call('create',null,+$('period').value)}
+async function call(op,id,days){
+try{
+const r=await fetch('/verify',{method:'POST',headers:{Authorization:'Bearer '+$('secret').value,'Content-Type':'application/json'},body:JSON.stringify({op,id,days,name:$('nick').value})})
+const data=await r.json()
+if(!r.ok)throw Error(data.error)
+$('login').hidden=true;$('area').hidden=false
+$('notice').textContent=data.issued?'Şimdi kopyala · Tek gösterim · '+data.issued:data.rows.length+' üye'
+$('members').replaceChildren()
+for(const m of data.rows){
+const row=document.createElement('article')
+const title=document.createElement('p')
+title.textContent=m.name+'   ·   '+(m.blocked?'Askıda':m.expires>Date.now()?'Aktif':'Sona erdi')+'   ·   '+new Date(m.expires).toLocaleString('tr-TR')
+row.append(title)
+for(const [action,label] of [['extend','Uzat'],m.blocked?['resume','Etkinleştir']:['block','Askıya al'],['rotate','Yeni anahtar'],['cancel','İptal et']]){
+const b=document.createElement('button');b.textContent=label
+b.onclick=()=>{if(action==='extend'){const d=prompt(m.name+' için kaç gün eklensin?','30');if(d)call(action,m.id,+d)}else if(confirm(m.name+' · '+label+'?'))call(action,m.id)}
+row.append(b)}
+$('members').append(row)}
+}catch(e){$('notice').textContent=e.message}}
+</script></html>
