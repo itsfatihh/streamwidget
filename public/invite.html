@@ -7,14 +7,17 @@ document.querySelector('form').onsubmit=async e=>{
  const msg=document.querySelector('p'),input=document.querySelector('input')
  msg.textContent='Kontrol ediliyor…'
  try{
- const r=await fetch('/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:input.value.trim()})})
+ const r=await fetch('/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:input.value.trim(),studio:true})})
  if(!r.ok)throw Error()
  const data=await r.json()
  input.value=''
  if(!data.active){msg.textContent='Anahtar geçersiz veya üyelik aktif değil.';return}
- e.target.hidden=true
- document.querySelector('h1').textContent='♞ ChessClip'
- msg.textContent='Üyeliğin '+new Date(data.expires).toLocaleString('tr-TR')+' tarihine kadar aktif. Windows veya Mac uygulamasını aynı anahtarla açabilirsin. Kurulum paketini davetini gönderen kişiden alabilirsin.'
+ const frame=document.createElement('iframe')
+ frame.title='ChessClip Studio'
+ frame.style='display:block;width:100%;height:100dvh;border:0'
+ frame.srcdoc=data.studio
+ document.body.style='display:block;margin:0'
+ document.body.replaceChildren(frame)
  }catch{msg.textContent='Şu anda bağlantı kurulamadı.'}
 }
 </script></html>
