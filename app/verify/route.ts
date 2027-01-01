@@ -38,8 +38,36 @@ async function resolveVod(id:unknown){
     }
     const url=new URL(vod);
     if(url.protocol!=='https:'||!url.pathname.endsWith('.m3u8'))throw Error();
-    return reply({source:url.href});
+    if(!['web.kick.com','stream.kick.com'].includes(url.hostname)||url.port||url.username||url.password)throw Error();
+    // Only the top-level playlist needs same-origin delivery. Video stays on Kick's CDN.
+    const master=await fetch(url.href,{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
+    if(!master.ok)return reply({error:'Kick yayın listesi açılamadı.'},master.status);
+    const text=await master.text();
+    if(!text.trimStart().startsWith('#EXTM3U')||text.length>1000000)throw Error();
+    function absolute(ref:string){
+      const child=new URL(ref,url);
+      if(child.protocol!=='https:'||child.username||child.password||child.port||
+        !['.kick.com','.cloudfront.net','.live-video.net','.kickcdn.com'].some(domain=>child.hostname.endsWith(domain)))throw Error();
+      return child.href;
+    }
+    const body=text.split(/\r?\n/).map(line=>{
+      if(!line.trim())return '';
+      if(line.startsWith('#'))return line.replace(/URI="([^"]+)"/g,(_,value)=>'URI="'+absolute(value)+'"');
+      return absolute(line.trim());
+    }).join('\n');
+    return new Response(body,{headers:{'Content-Type':'application/vnd.apple.mpegurl','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
   }catch{return reply({error:'Kick oynatma adresi alınamadı. Kayıt erişimini kontrol et veya masaüstü sürümünü dene.'},502)}
+}
+export async function GET(req:Request){
+  const now=Date.now();
+  try{
+    const session=req.headers.get('cookie')?.match(/(?:^|; *)cc_vod=([a-f0-9]{64})(?:;|$)/)?.[1];
+    if(!session)return reply({error:'Üye girişi yapıp tekrar dene.'},401);
+    const raw=await redis('HGET',table,session);
+    const record=raw&&JSON.parse(raw);
+    if(!record||record.blocked||record.expires<=now)return reply({error:'Üyelik aktif değil.'},403);
+    return resolveVod(new URL(req.url).searchParams.get('vod'));
+  }catch{return reply({error:'Üyelik kontrol edilemedi.'},503)}
 }
 export async function POST(req:Request){
   if(!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length'))>2048)return reply({},400);
@@ -50,12 +78,13 @@ export async function POST(req:Request){
   try{
     if(!op){
       if(input.vod!==undefined){
+        if(typeof input.vod!=='string'||!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(input.vod))return reply({},400);
         const session=req.headers.get('cookie')?.match(/(?:^|; *)cc_vod=([a-f0-9]{64})(?:;|$)/)?.[1];
         if(!session)return reply({error:'Üye girişi yapıp tekrar dene.'},401);
-        const raw=await redis('HGET',table,session);
-        const record=raw&&JSON.parse(raw);
-        if(!record||record.blocked||record.expires<=now)return reply({error:'Üyelik aktif değil.'},403);
-        return resolveVod(input.vod);
+        const link=new URL('/verify',req.url);
+        link.searchParams.set('vod',input.vod);
+        link.searchParams.set('format','master.m3u8');
+        return reply({source:link.href});
       }
       if(typeof key!=='string'||!/^[a-f0-9]{48}$/.test(key))return reply({active:false});
       const grant=(expires:number)=>{
