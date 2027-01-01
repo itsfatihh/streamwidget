@@ -19,6 +19,28 @@ async function redis(...args:(string|number)[]){
   if(!res.ok||data.error)throw Error();
   return data.result;
 }
+async function resolveVod(id:unknown){
+  if(typeof id!=='string'||!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id))
+    return reply({error:'Geçersiz Kick kayıt numarası.'},400);
+  try{
+    const res=await fetch('https://web.kick.com/api/v1/stream/'+id+'/playback',{
+      method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},
+      body:JSON.stringify({video_player:{player:{}},video_session:{},user_session:{non_personalised_ads:true}}),
+      cache:'no-store',redirect:'error',signal:AbortSignal.timeout(8500)
+    });
+    if(res.status===429)return reply({error:'Kick istek sınırına ulaştı. Biraz sonra tekrar dene.'},429);
+    if([401,403].includes(res.status))return reply({error:'Kick erişim vermedi. Herkese açık bir geçmiş yayın seç.'},403);
+    const data=res.ok?await res.json().catch(()=>null):null;
+    let vod=data?.playback_url?.vod;
+    if(!vod){
+      const fallback=await fetch('https://kick.com/api/v1/video/'+id,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(5000)});
+      if(fallback.ok)vod=(await fallback.json()).source;
+    }
+    const url=new URL(vod);
+    if(url.protocol!=='https:'||!url.pathname.endsWith('.m3u8'))throw Error();
+    return reply({source:url.href});
+  }catch{return reply({error:'Kick oynatma adresi alınamadı. Kayıt erişimini kontrol et veya masaüstü sürümünü dene.'},502)}
+}
 export async function POST(req:Request){
   if(!req.headers.get('content-type')?.startsWith('application/json')||Number(req.headers.get('content-length'))>2048)return reply({},400);
   const input=await req.json().catch(()=>null);
@@ -27,8 +49,20 @@ export async function POST(req:Request){
   const now=Date.now();
   try{
     if(!op){
+      if(input.vod!==undefined){
+        const session=req.headers.get('cookie')?.match(/(?:^|; *)cc_vod=([a-f0-9]{64})(?:;|$)/)?.[1];
+        if(!session)return reply({error:'Üye girişi yapıp tekrar dene.'},401);
+        const raw=await redis('HGET',table,session);
+        const record=raw&&JSON.parse(raw);
+        if(!record||record.blocked||record.expires<=now)return reply({error:'Üyelik aktif değil.'},403);
+        return resolveVod(input.vod);
+      }
       if(typeof key!=='string'||!/^[a-f0-9]{48}$/.test(key))return reply({active:false});
-      const grant=(expires:number)=>reply({active:true,expires,...(input.studio===true?{studio}:{})});
+      const grant=(expires:number)=>{
+        const response=reply({active:true,expires,...(input.studio===true?{studio}:{})});
+        if(input.studio===true)response.headers.set('Set-Cookie','cc_vod='+hash(key)+'; Path=/verify; HttpOnly; Secure; SameSite=Strict');
+        return response;
+      };
       // One expiring founder invitation before the managed database is provisioned.
       if(!credentials()[0]){
         const expiry=Date.parse('2027-01-08T14:00:00Z');
