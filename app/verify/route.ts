@@ -1,3 +1,4 @@
+import {studio} from './studio';
 import {createHash,randomBytes,timingSafeEqual} from 'node:crypto';
 
 const hash=(value:string)=>createHash('sha256').update(value).digest('hex');
@@ -21,9 +22,15 @@ export async function POST(req:Request){
   try{
     if(!op){
       if(typeof key!=='string'||!/^[a-f0-9]{48}$/.test(key))return reply({active:false});
+      const grant=(expires:number)=>reply({active:true,expires,...(input.studio===true?{studio}:{})});
+      // One expiring founder invitation before the managed database is provisioned.
+      if(!process.env.UPSTASH_REDIS_REST_URL){
+        const expiry=Date.parse('2027-01-08T14:00:00Z');
+        return now<expiry && hash(key)==='5452a4811e9dab4d5e4e24fded3bc1046add7dc01bd089e5f5640856b375a999'?grant(expiry):reply({active:false});
+      }
       const raw=await redis('HGET',table,hash(key));
       const row=raw&&JSON.parse(raw);
-      return reply(row&&!row.blocked&&row.expires>now?{active:true,expires:row.expires}:{active:false});
+      return row&&!row.blocked&&row.expires>now?grant(row.expires):reply({active:false});
     }
     const admin=process.env.CHESSCLIP_ADMIN_KEY;
     if(!admin||admin.length<32||!timingSafeEqual(Buffer.from(hash(req.headers.get('authorization')||'')),Buffer.from(hash('Bearer '+admin))))
